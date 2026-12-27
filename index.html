@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE <!DOCTYPE html>
 <html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -7,6 +7,1019 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          keyframes: {
+            ring: {
+              '0%, 100%': { transform: 'rotate(0deg)' },
+              '15%': { transform: 'rotate(18deg)' },
+              '30%': { transform: 'rotate(-16deg)' },
+              '45%': { transform: 'rotate(12deg)' },
+              '60%': { transform: 'rotate(-10deg)' },
+              '75%': { transform: 'rotate(6deg)' },
+            },
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 22px rgba(250, 204, 21, 0.28)' },
+              '50%': { boxShadow: '0 0 48px rgba(250, 204, 21, 0.65)' },
+            }
+          },
+          animation: {
+            ring: 'ring 0.75s ease-in-out infinite',
+            pulseGlow: 'pulseGlow 1.5s ease-in-out infinite',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 確保 7 欄在手機直式畫面下絕對等寬不擠壓 */
+    .cal-grid-7 {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    /* 深色捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #243049;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    /* 深色模式時間選擇器圖示反白 */
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-[#0b1120] text-slate-100 min-h-screen antialiased selection:bg-[#60a5fa]/30 selection:text-sky-200">
+
+  <!-- 主容器 -->
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 flex flex-col min-h-screen gap-4">
+
+    <!-- 1. 頂部即時時鐘與導覽列 -->
+    <header class="bg-[#131c31] border border-[#243049] rounded-2xl p-4 sm:px-5 shadow-xl shadow-black/40">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- 左側：即時時鐘、國曆、農曆、節氣與節日 -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-[#0b1120] border border-[#243049] flex items-center justify-center text-[#facc15] shrink-0 shadow-inner">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-baseline gap-2.5 flex-wrap">
+              <span id="live-time" class="text-2xl sm:text-3xl font-bold tracking-wider text-white tabular-nums">--:--:--</span>
+              <span id="live-date" class="text-sm sm:text-base text-slate-200 font-medium">載入中...</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1 text-xs sm:text-sm flex-wrap">
+              <span id="live-lunar" class="text-slate-300">農曆計算中...</span>
+              <span id="live-solar-term" class="hidden px-2 py-0.5 rounded-full bg-[#60a5fa]/15 text-[#60a5fa] border border-[#60a5fa]/35 text-xs font-semibold"></span>
+              <span id="live-holiday" class="hidden px-2 py-0.5 rounded-full bg-[#fb7185]/15 text-[#fb7185] border border-[#fb7185]/35 text-xs font-semibold"></span>
+              <span id="snooze-badge" class="hidden px-2 py-0.5 rounded-full bg-[#facc15]/15 text-[#facc15] border border-[#facc15]/35 text-xs font-semibold"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：月份切換與音效解鎖 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-[#0b1120] border border-[#243049] rounded-xl p-1">
+            <button id="btn-prev-month" type="button" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm text-slate-200 hover:bg-[#1e293b] transition font-medium">
+              ‹ 上個月
+            </button>
+            <button id="btn-today" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-[#facc15] hover:bg-yellow-300 text-slate-950 font-bold transition mx-1 shadow">
+              回到今天
+            </button>
+            <button id="btn-next-month" type="button" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm text-slate-200 hover:bg-[#1e293b] transition font-medium">
+              下個月 ›
+            </button>
+          </div>
+
+          <button id="btn-unlock-audio" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#0b1120] hover:bg-[#1e293b] text-[#60a5fa] border border-[#60a5fa]/35 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <span>解鎖/測試音效</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主內容區：桌面雙欄、手機單欄 -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-start">
+
+      <!-- 左欄：月曆主體 ＋ 每月備註欄 -->
+      <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+
+        <!-- 2. 月曆卡片 -->
+        <div class="bg-[#131c31] border border-[#243049] rounded-2xl p-3 sm:p-5 shadow-xl shadow-black/40">
+
+          <!-- 年月下拉選單與節氣／節日色標 -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3.5">
+            <div class="flex items-center gap-2">
+              <select id="select-year" aria-label="選擇年份" class="bg-[#0b1120] border border-[#243049] text-white text-sm sm:text-base font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#60a5fa]/50 cursor-pointer"></select>
+              <select id="select-month" aria-label="選擇月份" class="bg-[#0b1120] border border-[#243049] text-white text-sm sm:text-base font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#60a5fa]/50 cursor-pointer"></select>
+            </div>
+            <div class="flex flex-wrap items-center gap-3.5 text-xs font-medium">
+              <span class="flex items-center gap-1.5 text-[#60a5fa]">
+                <span class="w-2.5 h-2.5 rounded-sm bg-[#60a5fa]"></span>24 節氣
+              </span>
+              <span class="flex items-center gap-1.5 text-[#fb7185]">
+                <span class="w-2.5 h-2.5 rounded-sm bg-[#fb7185]"></span>傳統／國定節日
+              </span>
+            </div>
+          </div>
+
+          <!-- 乾淨單一組：三色事項圓點圖例（不含整月帳務明細） -->
+          <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-[#0b1120] border border-[#243049] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-1.5 text-slate-100 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#facc15] shadow-[0_0_8px_#facc15]"></span>
+              <span>提醒事項</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-slate-100 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#a78bfa] shadow-[0_0_8px_#a78bfa]"></span>
+              <span>事項</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-slate-100 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#34d399] shadow-[0_0_8px_#34d399]"></span>
+              <span>帳務</span>
+            </div>
+          </div>
+
+          <!-- 星期標題列 -->
+          <div class="cal-grid-7 border-t border-l border-r border-[#243049] rounded-t-xl overflow-hidden bg-[#0b1120] text-center text-xs sm:text-sm font-semibold">
+            <div class="py-2 text-rose-300 border-r border-[#243049]">日</div>
+            <div class="py-2 text-slate-300 border-r border-[#243049]">一</div>
+            <div class="py-2 text-slate-300 border-r border-[#243049]">二</div>
+            <div class="py-2 text-slate-300 border-r border-[#243049]">三</div>
+            <div class="py-2 text-slate-300 border-r border-[#243049]">四</div>
+            <div class="py-2 text-slate-300 border-r border-[#243049]">五</div>
+            <div class="py-2 text-rose-300">六</div>
+          </div>
+
+          <!-- 42 格日期網格 -->
+          <div id="calendar-grid" class="cal-grid-7 border border-[#243049] rounded-b-xl overflow-hidden bg-[#243049] gap-[1px]">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+        </div>
+
+        <!-- 3. 每月備註欄 -->
+        <div class="bg-[#131c31] border border-[#243049] rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/40">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <label for="monthly-note-input" id="monthly-note-title" class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span class="w-1.5 h-5 rounded-full bg-[#60a5fa] inline-block"></span>
+              <span>備註欄</span>
+            </label>
+            <span id="monthly-note-status" class="text-xs text-[#34d399] opacity-0 transition-opacity duration-300">✓ 已自動儲存</span>
+          </div>
+          <textarea
+            id="monthly-note-input"
+            rows="3"
+            placeholder="在這裡自由填寫這個月的目標、備忘錄、重要待辦或帳務總結...（輸入時自動儲存）"
+            class="w-full rounded-xl bg-[#0b1120] border border-[#243049] px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#60a5fa]/50 focus:border-[#60a5fa]/50 resize-y leading-relaxed"
+          ></textarea>
+        </div>
+
+      </section>
+
+      <!-- 4. 右欄：單日三分類管理面板 -->
+      <aside class="lg:col-span-5 xl:col-span-4 bg-[#131c31] border border-[#243049] rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/40 flex flex-col">
+
+        <!-- 選取日期標頭 -->
+        <div class="pb-3.5 border-b border-[#243049]">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 id="panel-date-title" class="text-lg sm:text-xl font-bold text-white">選取日期</h2>
+              <p id="panel-date-lunar" class="text-xs sm:text-sm text-slate-300 mt-0.5">農曆資訊</p>
+            </div>
+            <div id="panel-date-badges" class="flex flex-wrap justify-end gap-1.5"></div>
+          </div>
+
+          <!-- 三分類切換頁籤 -->
+          <div class="grid grid-cols-3 gap-1.5 mt-4 p-1 rounded-xl bg-[#0b1120] border border-[#243049]">
+            <button type="button" data-tab="reminders" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#facc15] shrink-0"></span>
+              <span class="truncate">提醒事項</span>
+              <span id="badge-count-reminders" class="text-[11px] opacity-75">(0)</span>
+            </button>
+            <button type="button" data-tab="tasks" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#a78bfa] shrink-0"></span>
+              <span class="truncate">事項</span>
+              <span id="badge-count-tasks" class="text-[11px] opacity-75">(0)</span>
+            </button>
+            <button type="button" data-tab="finance" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#34d399] shrink-0"></span>
+              <span class="truncate">帳務</span>
+              <span id="badge-count-finance" class="text-[11px] opacity-75">(0)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 分頁 1：🟡 提醒事項 -->
+        <div id="tab-content-reminders" class="tab-panel pt-4 flex flex-col gap-4">
+          <form id="form-reminder" class="space-y-3 bg-[#0b1120]/80 border border-[#243049] rounded-xl p-3.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-bold text-[#facc15]">＋ 新增提醒事項</span>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-export-all-ics" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-[#131c31] hover:bg-[#1e293b] text-slate-200 border border-[#243049] font-medium transition">
+                  匯出全部 .ics
+                </button>
+                <button id="btn-test-ring" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-[#fb7185]/15 hover:bg-[#fb7185]/25 text-[#fb7185] border border-[#fb7185]/35 font-semibold transition">
+                  🔊 測試響鈴
+                </button>
+              </div>
+            </div>
+
+            <input id="rem-title" type="text" required placeholder="提醒標題（例如：吃藥、開會、起床）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#facc15]/50" />
+
+            <!-- 多國時區選擇（第一項預設台灣時間） -->
+            <div>
+              <label for="rem-timezone" class="block text-[11px] text-slate-400 mb-1">提醒時區（可上下選擇多國時間）</label>
+              <select id="rem-timezone" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#facc15]/50 cursor-pointer">
+                <option value="Asia/Taipei" selected>🇹🇼 台灣時間 (台北 UTC+8)</option>
+                <option value="Asia/Tokyo">🇯🇵 日本時間 (東京 UTC+9)</option>
+                <option value="Asia/Seoul">🇰🇷 韓國時間 (首爾 UTC+9)</option>
+                <option value="Asia/Hong_Kong">🇭🇰 香港 / 澳門 (UTC+8)</option>
+                <option value="Asia/Singapore">🇸🇬 新加坡 (UTC+8)</option>
+                <option value="Asia/Bangkok">🇹🇭 泰國 (曼谷 UTC+7)</option>
+                <option value="Asia/Ho_Chi_Minh">🇻🇳 越南 (胡志明 UTC+7)</option>
+                <option value="Australia/Sydney">🇦🇺 澳洲 (雪梨)</option>
+                <option value="Australia/Melbourne">🇦🇺 澳洲 (墨爾本)</option>
+                <option value="Pacific/Auckland">🇳🇿 紐西蘭 (奧克蘭)</option>
+                <option value="Europe/London">🇬🇧 英國 (倫敦)</option>
+                <option value="Europe/Berlin">🇪🇺 歐洲中部 (巴黎/柏林)</option>
+                <option value="America/New_York">🇺🇸 美國東岸 (紐約)</option>
+                <option value="America/Los_Angeles">🇺🇸 美國西岸 (洛杉磯)</option>
+                <option value="America/Vancouver">🇨🇦 加拿大 (溫哥華)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="rem-time" class="block text-[11px] text-slate-400 mb-1">提醒時間</label>
+                <input id="rem-time" type="time" required class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#facc15]/50" />
+              </div>
+              <div>
+                <label for="rem-mode" class="block text-[11px] text-slate-400 mb-1">提醒模式</label>
+                <select id="rem-mode" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-2.5 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#facc15]/50">
+                  <option value="visual">🔔 畫面提醒</option>
+                  <option value="alarm">⏰ 鬧鐘叫醒</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 非台灣時區即時換算台灣時間提示 -->
+            <div id="rem-tz-preview" class="hidden text-xs px-3 py-1.5 rounded-lg bg-[#60a5fa]/10 border border-[#60a5fa]/30 text-[#60a5fa] font-medium"></div>
+
+            <input id="rem-notes" type="text" placeholder="備註（選填）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#facc15]/50" />
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#facc15] hover:bg-yellow-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-yellow-500/15">
+              新增提醒
+            </button>
+          </form>
+
+          <!-- 當日提醒列表 -->
+          <div id="list-reminders" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 分頁 2：🟣 事項 -->
+        <div id="tab-content-tasks" class="tab-panel hidden pt-4 flex flex-col gap-4">
+          <form id="form-task" class="space-y-3 bg-[#0b1120]/80 border border-[#243049] rounded-xl p-3.5">
+            <span class="block text-xs font-bold text-[#a78bfa]">＋ 新增一般事項 / 待辦</span>
+            <input id="task-title" type="text" required placeholder="事項標題（例如：整理書桌、寄包裹）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#a78bfa]/50" />
+            <textarea id="task-notes" rows="2" placeholder="備註或細節（選填）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#a78bfa]/50 resize-none"></textarea>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#a78bfa] hover:bg-violet-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-violet-500/15">
+              新增事項
+            </button>
+          </form>
+
+          <!-- 當日事項列表 -->
+          <div id="list-tasks" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 分頁 3：🟢 帳務 -->
+        <div id="tab-content-finance" class="tab-panel hidden pt-4 flex flex-col gap-4">
+          <!-- 單日收支加總卡片（分排顯示，手機友善） -->
+          <div class="space-y-2 p-2.5 rounded-xl bg-[#0b1120] border border-[#243049] tabular-nums">
+            <!-- 第一排：單日收入 -->
+            <div class="px-3 py-2 rounded-lg bg-[#34d399]/10 border border-[#34d399]/25 flex items-center justify-between">
+              <span class="text-xs text-slate-300 font-medium">單日收入</span>
+              <span id="day-income" class="text-base font-bold text-[#34d399]">$0</span>
+            </div>
+            <!-- 第二排：單日現金支出 / 單日刷卡（含悠遊卡）支出 -->
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="p-2 rounded-lg bg-[#fb7185]/10 border border-[#fb7185]/25">
+                <div class="text-[11px] text-slate-400">單日現金支出</div>
+                <div id="day-cash-expense" class="text-sm sm:text-base font-bold text-[#fb7185] mt-0.5">$0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25">
+                <div class="text-[11px] text-slate-400">單日刷卡(含悠遊卡)支出</div>
+                <div id="day-card-expense" class="text-sm sm:text-base font-bold text-amber-300 mt-0.5">$0</div>
+              </div>
+            </div>
+            <!-- 第三排：現金加總 / 信用卡＋悠遊卡單日總額 -->
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="p-2 rounded-lg bg-[#131c31] border border-[#243049]">
+                <div class="text-[11px] text-slate-400">現金加總</div>
+                <div id="day-cash-balance" class="text-sm sm:text-base font-bold text-white mt-0.5">$0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-[#131c31] border border-[#243049]">
+                <div class="text-[11px] text-slate-400">信用卡＋悠遊卡單日總額</div>
+                <div id="day-card-total" class="text-sm sm:text-base font-bold text-amber-300 mt-0.5">$0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 新增帳務表單 -->
+          <form id="form-finance" class="space-y-3 bg-[#0b1120]/80 border border-[#243049] rounded-xl p-3.5">
+            <!-- 支出 / 收入切換 -->
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-type-expense" class="py-1.5 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50">
+                － 支出
+              </button>
+              <button type="button" id="btn-type-income" class="py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200">
+                ＋ 收入
+              </button>
+            </div>
+            <input type="hidden" id="fin-type" value="expense" />
+
+            <!-- 細分類別快選標籤 -->
+            <div>
+              <span class="block text-[11px] text-slate-400 mb-1.5">選擇細分類別</span>
+              <div id="fin-category-chips" class="flex flex-wrap gap-1.5"></div>
+              <input type="hidden" id="fin-category" value="餐飲" />
+            </div>
+
+            <!-- 項目名稱 -->
+            <div>
+              <label for="fin-note" class="block text-[11px] text-slate-400 mb-1">項目</label>
+              <input id="fin-note" type="text" placeholder="輸入消費或收入項目（例如：便當、加油、全聯）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#34d399]/50" />
+            </div>
+
+            <!-- 付款方式（僅支出時顯示，收入自動算進現金） -->
+            <div id="fin-payment-section" class="space-y-2">
+              <span class="block text-[11px] text-slate-400">付款方式</span>
+              <div id="fin-payment-btns" class="grid grid-cols-3 gap-2">
+                <button type="button" data-pay="刷卡" class="pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">
+                  刷卡
+                </button>
+                <button type="button" data-pay="悠遊卡" class="pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">
+                  悠遊卡
+                </button>
+                <button type="button" data-pay="現金" class="pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60">
+                  現金
+                </button>
+              </div>
+              <input type="hidden" id="fin-payment" value="現金" />
+
+              <!-- 刷卡銀行子選項（點選刷卡時展開） -->
+              <div id="fin-bank-section" class="hidden pt-1">
+                <span class="block text-[11px] text-amber-300/90 mb-1.5">選擇刷卡銀行</span>
+                <div id="fin-bank-btns" class="grid grid-cols-4 gap-1.5">
+                  <button type="button" data-bank="國泰" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-amber-500/20 text-amber-300 border-amber-500/60">國泰</button>
+                  <button type="button" data-bank="中信" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">中信</button>
+                  <button type="button" data-bank="富邦" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">富邦</button>
+                  <button type="button" data-bank="兆豐" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">兆豐</button>
+                </div>
+                <input type="hidden" id="fin-bank" value="國泰" />
+              </div>
+            </div>
+
+            <!-- 金額 -->
+            <div>
+              <label for="fin-amount" class="block text-[11px] text-slate-400 mb-1">金額</label>
+              <input id="fin-amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="請輸入金額" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#34d399]/50 tabular-nums" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#34d399] hover:bg-emerald-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/15">
+              新增帳務紀錄
+            </button>
+          </form>
+
+          <!-- 當日帳務列表 -->
+          <div id="list-finance" class="space-y-2 max-h-[260px] overflow-y-auto pr-1"></div>
+
+          <!-- 本月累計與年度總計卡片 -->
+          <div class="space-y-2.5 pt-2 border-t border-[#243049] tabular-nums">
+            <!-- 本月累計 -->
+            <div class="p-3 rounded-xl bg-[#0b1120] border border-[#243049]">
+              <div id="month-stats-title" class="text-xs font-bold text-slate-200 mb-2 flex items-center gap-1.5">
+                <span class="w-1.5 h-3.5 rounded-full bg-[#34d399]"></span>
+                <span>本月累計</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-1.5 rounded-lg bg-[#131c31] border border-[#243049]">
+                  <div class="text-[11px] text-slate-400">收入</div>
+                  <div id="month-stat-income" class="text-xs sm:text-sm font-bold text-[#34d399] mt-0.5">$0</div>
+                </div>
+                <div class="p-1.5 rounded-lg bg-[#131c31] border border-[#243049]">
+                  <div class="text-[11px] text-slate-400">卡消費</div>
+                  <div id="month-stat-card" class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">$0</div>
+                </div>
+                <div class="p-1.5 rounded-lg bg-[#131c31] border border-[#243049]">
+                  <div class="text-[11px] text-slate-400">現金支出</div>
+                  <div id="month-stat-cash" class="text-xs sm:text-sm font-bold text-[#fb7185] mt-0.5">$0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 年度總計 -->
+            <div class="p-3 rounded-xl bg-[#0b1120] border border-[#243049]">
+              <div id="year-stats-title" class="text-xs font-bold text-slate-200 mb-2 flex items-center gap-1.5">
+                <span class="w-1.5 h-3.5 rounded-full bg-[#60a5fa]"></span>
+                <span>年度總計</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-1.5 rounded-lg bg-[#131c31] border border-[#243049]">
+                  <div class="text-[11px] text-slate-400">收入</div>
+                  <div id="year-stat-income" class="text-xs sm:text-sm font-bold text-[#34d399] mt-0.5">$0</div>
+                </div>
+                <div class="p-1.5 rounded-lg bg-[#131c31] border border-[#243049]">
+                  <div class="text-[11px] text-slate-400">卡消費</div>
+                  <div id="year-stat-card" class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">$0</div>
+                </div>
+                <div class="p-1.5 rounded-lg bg-[#131c31] border border-[#243049]">
+                  <div class="text-[11px] text-slate-400">現金支出</div>
+                  <div id="year-stat-cash" class="text-xs sm:text-sm font-bold text-[#fb7185] mt-0.5">$0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+  </div>
+
+  <!-- 畫面提醒彈窗 (Visual Reminder Modal) -->
+  <div id="visual-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-[#131c31] border border-[#60a5fa]/50 rounded-2xl p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl bg-[#60a5fa]/20 border border-[#60a5fa]/35 flex items-center justify-center text-[#60a5fa] shrink-0">
+          <svg class="w-6 h-6 animate-bounce" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span class="text-xs font-semibold text-[#60a5fa]">🔔 畫面提醒時間到</span>
+          <h3 id="visual-modal-title" class="text-xl font-bold text-white mt-0.5 break-words">提醒標題</h3>
+        </div>
+      </div>
+      <div class="bg-[#0b1120] border border-[#243049] rounded-xl p-3.5 mb-5">
+        <div id="visual-modal-time" class="text-xs text-slate-400 mb-1">時間</div>
+        <p id="visual-modal-notes" class="text-sm text-slate-200 whitespace-pre-wrap break-words"></p>
+      </div>
+      <button id="btn-close-visual" type="button" class="w-full py-2.5 rounded-xl bg-[#60a5fa] hover:bg-blue-300 text-slate-950 font-bold text-sm transition">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <!-- 全螢幕鬧鐘叫醒彈窗 (Alarm Modal) -->
+  <div id="alarm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0b1120]/95 backdrop-blur-md p-4">
+    <div class="w-full max-w-lg bg-gradient-to-b from-[#131c31] to-[#0b1120] border-2 border-[#facc15]/75 rounded-3xl p-6 sm:p-8 text-center animate-pulseGlow">
+      <div class="w-20 h-20 mx-auto rounded-full bg-[#facc15]/20 border-2 border-[#facc15]/60 flex items-center justify-center text-[#facc15] mb-5">
+        <svg class="w-10 h-10 animate-ring" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="text-xs font-bold tracking-widest uppercase text-[#facc15] mb-1">⏰ 鬧鐘響鈴中</div>
+      <div id="alarm-modal-clock" class="text-4xl sm:text-5xl font-bold text-white tabular-nums mb-3">--:--</div>
+      <h3 id="alarm-modal-title" class="text-2xl font-bold text-yellow-200 mb-2 break-words">鬧鐘標題</h3>
+      <p id="alarm-modal-notes" class="text-sm text-slate-300 bg-[#0b1120] border border-[#243049] rounded-xl p-3 mb-6 break-words"></p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="btn-snooze-alarm" type="button" class="py-3.5 px-5 rounded-2xl bg-[#131c31] hover:bg-[#1e293b] text-[#facc15] border border-[#facc15]/45 font-bold text-base transition">
+          貪睡 5 分鐘
+        </button>
+        <button id="btn-stop-alarm" type="button" class="py-3.5 px-5 rounded-2xl bg-[#fb7185] hover:bg-rose-400 text-slate-950 font-bold text-base transition shadow-lg shadow-rose-500/30">
+          停止鬧鐘
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示 (Toast) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#131c31] border border-[#243049] text-slate-100 text-sm font-medium shadow-2xl whitespace-nowrap"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * =========================================================================
+       * 1. 常數與基礎設定
+       * =========================================================================
+       */
+      const STORAGE_KEY = 'dark_lunar_calendar_pro_v2';
+      const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+      const EXPENSE_CATEGORIES = ['餐飲', '交通', '購物', '日用品', '娛樂', '醫療', '帳單', '其他'];
+      const INCOME_CATEGORIES = ['薪資', '獎金', '投資理財', '副業', '其他收入'];
+// ... existing code ... -->
+      function renderCalendar() {
+        try {
+          const ySel = document.getElementById('select-year');
+          const mSel = document.getElementById('select-month');
+          if (ySel) ySel.value = currentYear;
+          if (mSel) mSel.value = currentMonth;
+          renderMonthlyNote();
+          renderFinancePeriodStats();
+// ... existing code ... -->
+      function renderFinancePeriodStats() {
+        const monthPrefix = getMonthKey(currentYear, currentMonth); // YYYY-MM
+        const yearPrefix = `${currentYear}-`; // YYYY-
+
+        let mIncome = 0, mCard = 0, mCash = 0;
+        let yIncome = 0, yCard = 0, yCash = 0;
+
+        appData.finance.forEach(f => {
+          if (!f || !f.date) return;
+          const amt = Number(f.amount) || 0;
+          const pay = f.paymentMethod || '現金';
+          const isCard = pay === '刷卡' || pay === '悠遊卡';
+
+          if (f.date.startsWith(monthPrefix)) {
+            if (f.type === 'income') mIncome += amt;
+            else if (isCard) mCard += amt;
+            else mCash += amt;
+          }
+          if (f.date.startsWith(yearPrefix)) {
+            if (f.type === 'income') yIncome += amt;
+            else if (isCard) yCard += amt;
+            else yCash += amt;
+          }
+        });
+
+        const mTitle = document.getElementById('month-stats-title');
+        if (mTitle) {
+          mTitle.innerHTML = `<span class="w-1.5 h-3.5 rounded-full bg-[#34d399]"></span><span>本月累計（${currentYear}年${currentMonth + 1}月）</span>`;
+        }
+        const yTitle = document.getElementById('year-stats-title');
+        if (yTitle) {
+          yTitle.innerHTML = `<span class="w-1.5 h-3.5 rounded-full bg-[#60a5fa]"></span><span>年度總計（${currentYear}年）</span>`;
+        }
+
+        const setTxt = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = formatMoney(val);
+        };
+        setTxt('month-stat-income', mIncome);
+        setTxt('month-stat-card', mCard);
+        setTxt('month-stat-cash', mCash);
+        setTxt('year-stat-income', yIncome);
+        setTxt('year-stat-card', yCard);
+        setTxt('year-stat-cash', yCash);
+      }
+
+      function renderFinanceList() {
+        const list = appData.finance.filter(f => f.date === selectedDateStr);
+        document.getElementById('badge-count-finance').textContent = `(${list.length})`;
+
+        let dayIncome = 0;
+        let dayCashExpense = 0;
+        let dayCardExpense = 0;
+        list.forEach(f => {
+          const amt = Number(f.amount) || 0;
+          const pay = f.paymentMethod || '現金';
+          if (f.type === 'income') {
+            dayIncome += amt;
+          } else if (pay === '刷卡' || pay === '悠遊卡') {
+            dayCardExpense += amt;
+          } else {
+            dayCashExpense += amt;
+          }
+        });
+
+        const dayCashBal = dayIncome - dayCashExpense;
+        document.getElementById('day-income').textContent = formatMoney(dayIncome);
+        document.getElementById('day-cash-expense').textContent = formatMoney(dayCashExpense);
+        document.getElementById('day-card-expense').textContent = formatMoney(dayCardExpense);
+        document.getElementById('day-card-total').textContent = formatMoney(dayCardExpense);
+
+        const dayCashBalEl = document.getElementById('day-cash-balance');
+        dayCashBalEl.textContent = formatMoney(dayCashBal);
+        dayCashBalEl.className = `text-sm sm:text-base font-bold mt-0.5 ${dayCashBal > 0 ? 'text-[#34d399]' : dayCashBal < 0 ? 'text-[#fb7185]' : 'text-white'}`;
+
+        renderFinancePeriodStats();
+
+        const container = document.getElementById('list-finance');
+        if (!container) return;
+        if (list.length === 0) {
+          container.innerHTML = `<div class="text-center py-6 rounded-xl bg-[#0b1120]/60 border border-dashed border-[#243049] text-slate-400 text-xs">本日尚無帳務紀錄</div>`;
+          return;
+        }
+
+        container.innerHTML = '';
+        list.forEach(item => {
+          const isInc = item.type === 'income';
+          const pay = isInc ? '現金' : (item.paymentMethod || '現金');
+          const payLabel = (pay === '刷卡' && item.bank) ? `刷卡・${item.bank}` : pay;
+          const isCard = !isInc && (pay === '刷卡' || pay === '悠遊卡');
+          const payBadgeClass = isCard
+            ? 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
+            : 'bg-slate-800 text-slate-300 border border-[#243049]';
+
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-[#0b1120]/90 border border-[#243049] flex items-center justify-between gap-2';
+          card.innerHTML = `
+            <div class="min-w-0 flex flex-col gap-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${
+                  isInc ? 'bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/35' : 'bg-[#fb7185]/15 text-[#fb7185] border border-[#fb7185]/35'
+                }">${escapeHTML(item.category)}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${payBadgeClass}">${escapeHTML(payLabel)}</span>
+              </div>
+              <span class="text-xs text-slate-200 truncate">${escapeHTML(item.note || (isInc ? '收入' : '支出'))}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-bold tabular-nums ${isInc ? 'text-[#34d399]' : (isCard ? 'text-amber-300' : 'text-[#fb7185]')}">
+                ${isInc ? '+' : '-'}$${Number(item.amount).toLocaleString('zh-TW')}
+              </span>
+              <button type="button" data-act="del" title="刪除" class="p-1 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          `;
+          card.querySelector('[data-act="del"]').addEventListener('click', () => {
+            appData.finance = appData.finance.filter(f => f.id !== item.id);
+            saveData();
+            renderCalendar();
+            renderDayPanel();
+            showToast('已刪除帳務紀錄');
+          });
+          container.appendChild(card);
+        });
+      }
+
+      /**
+       * =========================================================================
+       * 10. 匯出 .ics 行事曆
+       * =========================================================================
+       */
+      function exportRemindersICS(items, filename) {
+        if (!items || items.length === 0) {
+          showToast('目前沒有可匯出的提醒事項');
+          return;
+        }
+        try {
+          const fmtUtc = (utcMs) => {
+            const dt = new Date(utcMs);
+            const p = n => String(n).padStart(2, '0');
+            return `${dt.getUTCFullYear()}${p(dt.getUTCMonth() + 1)}${p(dt.getUTCDate())}T${p(dt.getUTCHours())}${p(dt.getUTCMinutes())}00Z`;
+          };
+          const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+
+          const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dark Lunar Calendar//TW'];
+          items.forEach(item => {
+            const startMs = zonedDateTimeToUtcMs(item.date, item.time, item.timezone || 'Asia/Taipei');
+            const endMs = startMs + 30 * 60 * 1000;
+            lines.push(
+              'BEGIN:VEVENT',
+              `UID:${item.id}@dark-lunar-calendar`,
+              `DTSTART:${fmtUtc(startMs)}`,
+              `DTEND:${fmtUtc(endMs)}`,
+              `SUMMARY:${esc(item.title)}`,
+              `DESCRIPTION:${esc(item.notes || '行事曆提醒')}`,
+              'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${esc(item.title)}`, 'END:VALARM',
+              'END:VEVENT'
+            );
+          });
+          lines.push('END:VCALENDAR');
+
+          const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`已匯出 ${filename}`);
+        } catch (err) {
+          console.warn('匯出 .ics 失敗:', err);
+          showToast('匯出失敗，請重試');
+        }
+      }
+
+      /**
+       * =========================================================================
+       * 11. 初始化與事件綁定
+       * =========================================================================
+       */
+      function initApp() {
+        try {
+          initYearMonthSelects();
+          renderFinanceCategoryChips('expense');
+
+          const nextMin = new Date(Date.now() + 60000);
+          const remTimeEl = document.getElementById('rem-time');
+          if (remTimeEl) {
+            remTimeEl.value = `${String(nextMin.getHours()).padStart(2, '0')}:${String(nextMin.getMinutes()).padStart(2, '0')}`;
+          }
+
+          switchTab('reminders');
+          renderCalendar();
+          renderDayPanel();
+          updateLiveClock();
+          setInterval(updateLiveClock, 1000);
+
+          // 月份切換
+          document.getElementById('btn-prev-month').addEventListener('click', () => {
+            currentMonth--;
+            if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+            renderCalendar();
+          });
+          document.getElementById('btn-next-month').addEventListener('click', () => {
+            currentMonth++;
+            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+            renderCalendar();
+          });
+          document.getElementById('btn-today').addEventListener('click', () => {
+            const now = new Date();
+            currentYear = now.getFullYear();
+            currentMonth = now.getMonth();
+            selectedDateStr = formatDateISO(now);
+            renderCalendar();
+            renderDayPanel();
+          });
+          document.getElementById('select-year').addEventListener('change', (e) => {
+            currentYear = Number(e.target.value);
+            renderCalendar();
+          });
+          document.getElementById('select-month').addEventListener('change', (e) => {
+            currentMonth = Number(e.target.value);
+            renderCalendar();
+          });
+
+          // 解鎖/測試音效
+          document.getElementById('btn-unlock-audio').addEventListener('click', () => {
+            playGentleChime();
+            showToast('音效已解鎖並播放測試提示音');
+          });
+
+          // 每月備註欄自動儲存
+          let noteSaveTimer = null;
+          document.getElementById('monthly-note-input').addEventListener('input', (e) => {
+            const mKey = getMonthKey(currentYear, currentMonth);
+            appData.monthlyNotes[mKey] = e.target.value;
+            saveData();
+            const statusEl = document.getElementById('monthly-note-status');
+            if (statusEl) {
+              statusEl.classList.remove('opacity-0');
+              if (noteSaveTimer) clearTimeout(noteSaveTimer);
+              noteSaveTimer = setTimeout(() => statusEl.classList.add('opacity-0'), 1800);
+            }
+          });
+
+          // 分頁切換
+          document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+          });
+
+          // 時區與時間即時換算
+          document.getElementById('rem-timezone').addEventListener('change', updateTimezonePreview);
+          document.getElementById('rem-time').addEventListener('input', updateTimezonePreview);
+
+          // 新增提醒事項
+          document.getElementById('form-reminder').addEventListener('submit', (e) => {
+            e.preventDefault();
+            unlockAudio();
+            const title = document.getElementById('rem-title').value.trim();
+            const timezone = document.getElementById('rem-timezone').value;
+            const time = document.getElementById('rem-time').value;
+            const mode = document.getElementById('rem-mode').value;
+            const notes = document.getElementById('rem-notes').value.trim();
+            if (!title || !time) return;
+
+            appData.reminders.push({
+              id: 'rem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              date: selectedDateStr,
+              title, timezone, time, mode, notes,
+              enabled: true
+            });
+            saveData();
+            document.getElementById('rem-title').value = '';
+            document.getElementById('rem-notes').value = '';
+            renderCalendar();
+            renderDayPanel();
+            showToast('已新增提醒事項');
+          });
+
+          // 匯出全部 .ics
+          document.getElementById('btn-export-all-ics').addEventListener('click', () => {
+            exportRemindersICS(appData.reminders, '全部提醒事項.ics');
+          });
+
+          // 測試響鈴
+          document.getElementById('btn-test-ring').addEventListener('click', () => {
+            unlockAudio();
+            const mode = document.getElementById('rem-mode').value;
+            const sample = {
+              title: mode === 'alarm' ? '測試鬧鐘叫醒' : '測試畫面提醒',
+              date: selectedDateStr,
+              timezone: document.getElementById('rem-timezone').value,
+              time: '即時預覽',
+              notes: mode === 'alarm'
+                ? '鬧鐘會持續響鈴，直到點擊「停止鬧鐘」或「貪睡 5 分鐘」。'
+                : '畫面提醒模式：跳出視窗並播放輕柔提示音。'
+            };
+            if (mode === 'alarm') showAlarmModal(sample);
+            else showVisualModal(sample);
+          });
+
+          // 新增一般事項
+          document.getElementById('form-task').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('task-title').value.trim();
+            const notes = document.getElementById('task-notes').value.trim();
+            if (!title) return;
+
+            appData.tasks.push({
+              id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              date: selectedDateStr,
+              title, notes,
+              completed: false
+            });
+            saveData();
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-notes').value = '';
+            renderCalendar();
+            renderDayPanel();
+            showToast('已新增事項');
+          });
+
+          // 帳務支出／收入切換
+          const btnExp = document.getElementById('btn-type-expense');
+          const btnInc = document.getElementById('btn-type-income');
+          const paySection = document.getElementById('fin-payment-section');
+          btnExp.addEventListener('click', () => {
+            document.getElementById('fin-type').value = 'expense';
+            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50';
+            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
+            if (paySection) paySection.classList.remove('hidden');
+            renderFinanceCategoryChips('expense');
+          });
+          btnInc.addEventListener('click', () => {
+            document.getElementById('fin-type').value = 'income';
+            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/50';
+            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
+            if (paySection) paySection.classList.add('hidden');
+            renderFinanceCategoryChips('income');
+          });
+
+          // 付款方式切換（刷卡 / 悠遊卡 / 現金）
+          const bankSection = document.getElementById('fin-bank-section');
+          document.querySelectorAll('.pay-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const pay = btn.dataset.pay;
+              document.getElementById('fin-payment').value = pay;
+              document.querySelectorAll('.pay-btn').forEach(b => {
+                const isSelected = b.dataset.pay === pay;
+                if (isSelected) {
+                  b.className = (pay === '現金')
+                    ? 'pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60'
+                    : 'pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-amber-500/20 text-amber-300 border-amber-500/60';
+                } else {
+                  b.className = 'pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white';
+                }
+              });
+              if (bankSection) {
+                if (pay === '刷卡') bankSection.classList.remove('hidden');
+                else bankSection.classList.add('hidden');
+              }
+            });
+          });
+
+          // 刷卡銀行切換（國泰 / 中信 / 富邦 / 兆豐）
+          document.querySelectorAll('.bank-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const bank = btn.dataset.bank;
+              document.getElementById('fin-bank').value = bank;
+              document.querySelectorAll('.bank-btn').forEach(b => {
+                const isSelected = b.dataset.bank === bank;
+                b.className = isSelected
+                  ? 'bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-amber-500/20 text-amber-300 border-amber-500/60'
+                  : 'bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white';
+              });
+            });
+          });
+
+          // 新增帳務
+          document.getElementById('form-finance').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const type = document.getElementById('fin-type').value;
+            const category = document.getElementById('fin-category').value;
+            const amount = Number(document.getElementById('fin-amount').value);
+            const note = document.getElementById('fin-note').value.trim();
+            const paymentMethod = type === 'income' ? '現金' : (document.getElementById('fin-payment').value || '現金');
+            const bank = (type === 'expense' && paymentMethod === '刷卡') ? (document.getElementById('fin-bank').value || '國泰') : '';
+            if (!amount || amount <= 0) return;
+
+            appData.finance.push({
+              id: 'fin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              date: selectedDateStr,
+              type, category, amount, note, paymentMethod, bank
+            });
+            saveData();
+            document.getElementById('fin-amount').value = '';
+            document.getElementById('fin-note').value = '';
+            renderCalendar();
+            renderDayPanel();
+            const payHint = type === 'income' ? '' : `（${bank ? `刷卡・${bank}` : paymentMethod}）`;
+            showToast(`已新增${type === 'income' ? '收入' : '支出'}：${category}${payHint} $${amount.toLocaleString('zh-TW')}`);
+          });
+          btnInc.addEventListener('click', () => {
+            document.getElementById('fin-type').value = 'income';
+            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/50';
+            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
+            renderFinanceCategoryChips('income');
+          });
+
+          // 新增帳務
+          document.getElementById('form-finance').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const type = document.getElementById('fin-type').value;
+            const category = document.getElementById('fin-category').value;
+            const amount = Number(document.getElementById('fin-amount').value);
+            const note = document.getElementById('fin-note').value.trim();
+            if (!amount || amount <= 0) return;
+
+            appData.finance.push({
+              id: 'fin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              date: selectedDateStr,
+              type, category, amount, note
+            });
+            saveData();
+            document.getElementById('fin-amount').value = '';
+            document.getElementById('fin-note').value = '';
+            renderCalendar();
+            renderDayPanel();
+            showToast(`已新增${type === 'income' ? '收入' : '支出'}：${category} $${amount.toLocaleString('zh-TW')}`);
+          });
+
+          // 彈窗按鈕
+          document.getElementById('btn-close-visual').addEventListener('click', () => {
+            const m = document.getElementById('visual-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+          });
+          document.getElementById('btn-stop-alarm').addEventListener('click', () => {
+            closeAlarmModal();
+            showToast('鬧鐘已停止');
+          });
+          document.getElementById('btn-snooze-alarm').addEventListener('click', () => {
+            const copy = activeAlarmItem ? { ...activeAlarmItem } : { title: '貪睡鬧鐘', notes: '' };
+            closeAlarmModal();
+            const until = new Date(Date.now() + 5 * 60 * 1000);
+            const label = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
+            const badge = document.getElementById('snooze-badge');
+            if (badge) {
+              badge.textContent = `💤 貪睡至 ${label}`;
+              badge.classList.remove('hidden');
+            }
+            setTimeout(() => {
+              if (badge) badge.classList.add('hidden');
+              showAlarmModal({ ...copy, title: `[貪睡] ${copy.title}` });
+            }, 5 * 60 * 1000);
+            showToast(`已貪睡 5 分鐘（${label} 再次響鈴）`);
+          });
+        } catch (err) {
+          console.error('應用程式初始化失敗:', err);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
