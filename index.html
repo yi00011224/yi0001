@@ -1,8 +1,10 @@
-<!DOCTYPE <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>新曆＋農曆深色行事曆、提醒鬧鐘與帳務管理</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -41,10 +43,22 @@
     };
   </script>
   <style>
-    body {
+    html, body {
       background-color: #0b1120;
       color: #f1f5f9;
       -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* iOS 按鈕點擊優化：避免延遲或卡死 */
+    button, select, input {
+      touch-action: manipulation;
+    }
+    button {
+      cursor: pointer;
     }
     /* 確保 7 欄在手機直式畫面下絕對等寬不擠壓 */
     .cal-grid-7 {
@@ -151,7 +165,7 @@
             </div>
           </div>
 
-          <!-- 乾淨單一組：三色事項圓點圖例（不含整月帳務明細） -->
+          <!-- 三色事項圓點圖例（不含整月帳務明細） -->
           <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-[#0b1120] border border-[#243049] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm">
             <div class="flex items-center gap-1.5 text-slate-100 font-medium">
               <span class="w-2.5 h-2.5 rounded-full bg-[#facc15] shadow-[0_0_8px_#facc15]"></span>
@@ -218,17 +232,17 @@
 
           <!-- 三分類切換頁籤 -->
           <div class="grid grid-cols-3 gap-1.5 mt-4 p-1 rounded-xl bg-[#0b1120] border border-[#243049]">
-            <button type="button" data-tab="reminders" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
+            <button type="button" data-tab="reminders" onclick="window.switchTab('reminders')" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
               <span class="w-2.5 h-2.5 rounded-full bg-[#facc15] shrink-0"></span>
               <span class="truncate">提醒事項</span>
               <span id="badge-count-reminders" class="text-[11px] opacity-75">(0)</span>
             </button>
-            <button type="button" data-tab="tasks" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
+            <button type="button" data-tab="tasks" onclick="window.switchTab('tasks')" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
               <span class="w-2.5 h-2.5 rounded-full bg-[#a78bfa] shrink-0"></span>
               <span class="truncate">事項</span>
               <span id="badge-count-tasks" class="text-[11px] opacity-75">(0)</span>
             </button>
-            <button type="button" data-tab="finance" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
+            <button type="button" data-tab="finance" onclick="window.switchTab('finance')" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
               <span class="w-2.5 h-2.5 rounded-full bg-[#34d399] shrink-0"></span>
               <span class="truncate">帳務</span>
               <span id="badge-count-finance" class="text-[11px] opacity-75">(0)</span>
@@ -320,6 +334,7 @@
 
         <!-- 分頁 3：🟢 帳務 -->
         <div id="tab-content-finance" class="tab-panel hidden pt-4 flex flex-col gap-4">
+
           <!-- 單日收支加總卡片（分排顯示，手機友善） -->
           <div class="space-y-2 p-2.5 rounded-xl bg-[#0b1120] border border-[#243049] tabular-nums">
             <!-- 第一排：單日收入 -->
@@ -327,7 +342,7 @@
               <span class="text-xs text-slate-300 font-medium">單日收入</span>
               <span id="day-income" class="text-base font-bold text-[#34d399]">$0</span>
             </div>
-            <!-- 第二排：單日現金支出 / 單日刷卡（含悠遊卡）支出 -->
+            <!-- 第二排：單日現金支出 / 單日刷卡(含悠遊卡)支出 -->
             <div class="grid grid-cols-2 gap-2 text-center">
               <div class="p-2 rounded-lg bg-[#fb7185]/10 border border-[#fb7185]/25">
                 <div class="text-[11px] text-slate-400">單日現金支出</div>
@@ -355,10 +370,10 @@
           <form id="form-finance" class="space-y-3 bg-[#0b1120]/80 border border-[#243049] rounded-xl p-3.5">
             <!-- 支出 / 收入切換 -->
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="btn-type-expense" class="py-1.5 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50">
+              <button type="button" id="btn-type-expense" onclick="window.setFinanceType('expense')" class="py-2 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50">
                 － 支出
               </button>
-              <button type="button" id="btn-type-income" class="py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200">
+              <button type="button" id="btn-type-income" onclick="window.setFinanceType('income')" class="py-2 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200">
                 ＋ 收入
               </button>
             </div>
@@ -374,33 +389,33 @@
             <!-- 項目名稱 -->
             <div>
               <label for="fin-note" class="block text-[11px] text-slate-400 mb-1">項目</label>
-              <input id="fin-note" type="text" placeholder="輸入消費或收入項目（例如：便當、加油、全聯）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#34d399]/50" />
+              <input id="fin-note" type="text" placeholder="輸入消費或收入項目（例如：便當、停車、全聯）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#34d399]/50" />
             </div>
 
             <!-- 付款方式（僅支出時顯示，收入自動算進現金） -->
             <div id="fin-payment-section" class="space-y-2">
               <span class="block text-[11px] text-slate-400">付款方式</span>
-              <div id="fin-payment-btns" class="grid grid-cols-3 gap-2">
-                <button type="button" data-pay="刷卡" class="pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="pay-btn-card" onclick="window.setPaymentMethod('card')" class="py-2 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049]">
                   刷卡
                 </button>
-                <button type="button" data-pay="悠遊卡" class="pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">
+                <button type="button" id="pay-btn-easycard" onclick="window.setPaymentMethod('easycard')" class="py-2 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049]">
                   悠遊卡
                 </button>
-                <button type="button" data-pay="現金" class="pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60">
+                <button type="button" id="pay-btn-cash" onclick="window.setPaymentMethod('cash')" class="py-2 rounded-lg text-xs font-semibold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60">
                   現金
                 </button>
               </div>
-              <input type="hidden" id="fin-payment" value="現金" />
+              <input type="hidden" id="fin-payment" value="cash" />
 
               <!-- 刷卡銀行子選項（點選刷卡時展開） -->
               <div id="fin-bank-section" class="hidden pt-1">
                 <span class="block text-[11px] text-amber-300/90 mb-1.5">選擇刷卡銀行</span>
-                <div id="fin-bank-btns" class="grid grid-cols-4 gap-1.5">
-                  <button type="button" data-bank="國泰" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-amber-500/20 text-amber-300 border-amber-500/60">國泰</button>
-                  <button type="button" data-bank="中信" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">中信</button>
-                  <button type="button" data-bank="富邦" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">富邦</button>
-                  <button type="button" data-bank="兆豐" class="bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white">兆豐</button>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" id="bank-btn-國泰" onclick="window.setBank('國泰')" class="py-2 rounded-lg text-xs font-semibold border transition bg-amber-500/20 text-amber-300 border-amber-500/60">國泰</button>
+                  <button type="button" id="bank-btn-中信" onclick="window.setBank('中信')" class="py-2 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049]">中信</button>
+                  <button type="button" id="bank-btn-富邦" onclick="window.setBank('富邦')" class="py-2 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049]">富邦</button>
+                  <button type="button" id="bank-btn-兆豐" onclick="window.setBank('兆豐')" class="py-2 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049]">兆豐</button>
                 </div>
                 <input type="hidden" id="fin-bank" value="國泰" />
               </div>
@@ -466,6 +481,7 @@
               </div>
             </div>
           </div>
+
         </div>
 
       </aside>
@@ -521,7 +537,7 @@
   </div>
 
   <!-- 輕量提示 (Toast) -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#131c31] border border-[#243049] text-slate-100 text-sm font-medium shadow-2xl whitespace-nowrap"></div>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#131c31] border border-[#243049] text-slate-100 text-sm font-medium shadow-2xl whitespace-nowrap"></div>
 
   <script>
     (function () {
@@ -536,17 +552,882 @@
       const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
       const EXPENSE_CATEGORIES = ['餐飲', '交通', '購物', '日用品', '娛樂', '醫療', '帳單', '其他'];
-      const INCOME_CATEGORIES = ['薪資', '獎金', '投資理財', '副業', '其他收入'];
-// ... existing code ... -->
+      const INCOME_CATEGORIES = ['薪資', '獎金', '投資', '副業', '禮金', '其他'];
+      const BANKS = ['國泰', '中信', '富邦', '兆豐'];
+
+      const TZ_LABELS = {
+        'Asia/Taipei': '🇹🇼 台灣',
+        'Asia/Tokyo': '🇯🇵 日本',
+        'Asia/Seoul': '🇰🇷 韓國',
+        'Asia/Hong_Kong': '🇭🇰 港澳',
+        'Asia/Singapore': '🇸🇬 新加坡',
+        'Asia/Bangkok': '🇹🇭 泰國',
+        'Asia/Ho_Chi_Minh': '🇻🇳 越南',
+        'Australia/Sydney': '🇦🇺 雪梨',
+        'Australia/Melbourne': '🇦🇺 墨爾本',
+        'Pacific/Auckland': '🇳🇿 紐西蘭',
+        'Europe/London': '🇬🇧 英國',
+        'Europe/Berlin': '🇪🇺 歐洲',
+        'America/New_York': '🇺🇸 美東',
+        'America/Los_Angeles': '🇺🇸 美西',
+        'America/Vancouver': '🇨🇦 溫哥華'
+      };
+
+      const LUNAR_DAY_NAMES = [
+        '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+        '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+        '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+      ];
+
+      const LUNAR_MONTH_NAMES = [
+        '', '正月', '二月', '三月', '四月', '五月', '六月',
+        '七月', '八月', '九月', '十月', '冬月', '臘月'
+      ];
+
+      // 24 節氣表（基準年 1900）
+      const SOLAR_TERM_NAMES = [
+        '小寒', '大寒', '立春', '雨水', '驚蟄', '春分',
+        '清明', '穀雨', '立夏', '小滿', '芒種', '夏至',
+        '小暑', '大暑', '立秋', '處暑', '白露', '秋分',
+        '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'
+      ];
+      const SOLAR_TERM_INFO = [
+        0, 21208, 42467, 63836, 85337, 107014,
+        128867, 150921, 173149, 195551, 218072, 240693,
+        263343, 285989, 308563, 331033, 353350, 375494,
+        397447, 419210, 440795, 462224, 483532, 504758
+      ];
+
+      const SOLAR_HOLIDAYS = {
+        '01-01': '元旦',
+        '02-28': '二二八',
+        '03-08': '婦女節',
+        '04-04': '兒童節',
+        '05-01': '勞動節',
+        '08-08': '父親節',
+        '09-28': '教師節',
+        '10-10': '國慶日',
+        '12-25': '聖誕節'
+      };
+
+      const LUNAR_HOLIDAYS = {
+        '1-1': '春節',
+        '1-2': '初二',
+        '1-15': '元宵節',
+        '5-5': '端午節',
+        '7-7': '七夕',
+        '7-15': '中元節',
+        '8-15': '中秋節',
+        '9-9': '重陽節',
+        '12-8': '臘八',
+        '12-16': '尾牙'
+      };
+
+      /**
+       * =========================================================================
+       * 2. 資料讀寫（向下相容舊資料，確保既有紀錄不遺失）
+       * =========================================================================
+       */
+      function normalizePaymentMethod(raw) {
+        if (!raw) return 'cash';
+        const val = String(raw).trim();
+        if (val === 'card' || val === '刷卡') return 'card';
+        if (val === 'easycard' || val === '悠遊卡') return 'easycard';
+        return 'cash';
+      }
+
+      function loadData() {
+        const fallback = { reminders: [], tasks: [], finance: [], monthlyNotes: {} };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+          return {
+            reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+            finance: Array.isArray(parsed.finance) ? parsed.finance : [],
+            monthlyNotes: (parsed.monthlyNotes && typeof parsed.monthlyNotes === 'object') ? parsed.monthlyNotes : {}
+          };
+        } catch (err) {
+          console.warn('讀取本機資料失敗，使用預設空資料:', err);
+          return fallback;
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        } catch (err) {
+          console.warn('儲存本機資料失敗:', err);
+        }
+      }
+
+      let appData = loadData();
+      const todayObj = new Date();
+      let currentYear = todayObj.getFullYear();
+      let currentMonth = todayObj.getMonth();
+      let selectedDateStr = formatDateISO(todayObj);
+      let activeTab = 'reminders';
+      let triggeredKeys = new Set();
+      let activeAlarmItem = null;
+      let alarmInterval = null;
+      let audioCtx = null;
+
+      /**
+       * =========================================================================
+       * 3. 日期、農曆、節氣、節日與格式化工具
+       * =========================================================================
+       */
+      function formatDateISO(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseDateISO(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d, 12, 0, 0);
+      }
+
+      function getMonthKey(year, monthIdx) {
+        return `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+      }
+
+      function formatMoney(num) {
+        const n = Number(num) || 0;
+        const absStr = Math.abs(n).toLocaleString('zh-TW');
+        return n < 0 ? `-$${absStr}` : `$${absStr}`;
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // 農曆換算（Safari 安全解析）
+      const lunarFormatter = (() => {
+        try {
+          return new Intl.DateTimeFormat('zh-Hant-TW-u-ca-chinese', {
+            month: 'numeric',
+            day: 'numeric'
+          });
+        } catch (e) {
+          return null;
+        }
+      })();
+
+      function getLunarParts(dateObj) {
+        try {
+          if (!lunarFormatter) return { month: 1, day: 1, isLeap: false, monthName: '正月', dayName: '初一' };
+          const safeDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 12, 0, 0);
+          const parts = lunarFormatter.formatToParts(safeDate);
+          let mVal = '';
+          let dVal = '';
+          parts.forEach(p => {
+            if (p.type === 'month') mVal = p.value;
+            if (p.type === 'day') dVal = p.value;
+          });
+          const isLeap = mVal.includes('閏') || mVal.includes('bis');
+          const mNum = parseInt(mVal.replace(/[^\d]/g, ''), 10) || 1;
+          const dNum = parseInt(dVal.replace(/[^\d]/g, ''), 10) || 1;
+          const monthName = (isLeap ? '閏' : '') + (LUNAR_MONTH_NAMES[mNum] || `${mNum}月`);
+          const dayName = LUNAR_DAY_NAMES[dNum] || `${dNum}日`;
+          return { month: mNum, day: dNum, isLeap, monthName, dayName };
+        } catch (err) {
+          return { month: 1, day: 1, isLeap: false, monthName: '', dayName: '' };
+        }
+      }
+
+      function getSolarTerm(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = dateObj.getMonth();
+        const d = dateObj.getDate();
+        const baseMs = Date.UTC(1900, 0, 6, 2, 5);
+        for (let i = m * 2; i <= m * 2 + 1; i++) {
+          const termMs = baseMs + 31556925974.7 * (y - 1900) + SOLAR_TERM_INFO[i] * 60000;
+          const termDate = new Date(termMs);
+          if (termDate.getUTCDate() === d && termDate.getUTCMonth() === m) {
+            return SOLAR_TERM_NAMES[i];
+          }
+        }
+        return '';
+      }
+
+      function getHoliday(dateObj, lunarParts) {
+        const y = dateObj.getFullYear();
+        const m = dateObj.getMonth() + 1;
+        const d = dateObj.getDate();
+        const mmdd = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+        // 檢查除夕：隔天是否為正月初一
+        const tomorrow = new Date(y, dateObj.getMonth(), d + 1, 12, 0, 0);
+        const tomLunar = getLunarParts(tomorrow);
+        if (!tomLunar.isLeap && tomLunar.month === 1 && tomLunar.day === 1) {
+          return '除夕';
+        }
+
+        // 農曆節日
+        if (!lunarParts.isLeap) {
+          const lKey = `${lunarParts.month}-${lunarParts.day}`;
+          if (LUNAR_HOLIDAYS[lKey]) return LUNAR_HOLIDAYS[lKey];
+        }
+
+        // 母親節：5 月第 2 個星期日
+        if (m === 5 && dateObj.getDay() === 0 && d >= 8 && d <= 14) {
+          return '母親節';
+        }
+
+        // 國曆節日
+        if (SOLAR_HOLIDAYS[mmdd]) return SOLAR_HOLIDAYS[mmdd];
+
+        return '';
+      }
+
+      /**
+       * =========================================================================
+       * 4. 多國時區換算與鬧鐘比對工具
+       * =========================================================================
+       */
+      function zonedDateTimeToUtcMs(dateStr, timeStr, timeZone) {
+        try {
+          const [y, m, d] = dateStr.split('-').map(Number);
+          const [hh, mm] = timeStr.split(':').map(Number);
+          const utcGuess = Date.UTC(y, m - 1, d, hh, mm, 0);
+
+          const fmt = new Intl.DateTimeFormat('en-US', {
+            timeZone: timeZone || 'Asia/Taipei',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: false
+          });
+          const parts = fmt.formatToParts(new Date(utcGuess));
+          const map = {};
+          parts.forEach(p => { map[p.type] = p.value; });
+          const hourVal = map.hour === '24' ? 0 : Number(map.hour);
+          const zonedAsUtc = Date.UTC(
+            Number(map.year), Number(map.month) - 1, Number(map.day),
+            hourVal, Number(map.minute), Number(map.second)
+          );
+          const offset = zonedAsUtc - utcGuess;
+          return utcGuess - offset;
+        } catch (err) {
+          const [y, m, d] = dateStr.split('-').map(Number);
+          const [hh, mm] = timeStr.split(':').map(Number);
+          return new Date(y, m - 1, d, hh, mm, 0).getTime();
+        }
+      }
+
+      function formatTaiwanEquivalent(dateStr, timeStr, timeZone) {
+        if (!timeZone || timeZone === 'Asia/Taipei' || !timeStr) return '';
+        try {
+          const utcMs = zonedDateTimeToUtcMs(dateStr, timeStr, timeZone);
+          const twFmt = new Intl.DateTimeFormat('zh-TW', {
+            timeZone: 'Asia/Taipei',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit',
+            hour12: false
+          });
+          const parts = twFmt.formatToParts(new Date(utcMs));
+          const map = {};
+          parts.forEach(p => { map[p.type] = p.value; });
+          const twDateStr = `${map.year}-${map.month}-${map.day}`;
+          const twHour = map.hour === '24' ? '00' : map.hour;
+          let dayHint = '同日';
+          if (twDateStr > dateStr) dayHint = '隔日';
+          else if (twDateStr < dateStr) dayHint = '前一日';
+          return `🇹🇼 台灣時間 ${map.month}/${map.day} ${twHour}:${map.minute}（${dayHint}）`;
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function updateTimezonePreview() {
+        const tz = document.getElementById('rem-timezone').value;
+        const time = document.getElementById('rem-time').value;
+        const previewEl = document.getElementById('rem-tz-preview');
+        if (!previewEl) return;
+        const text = formatTaiwanEquivalent(selectedDateStr, time, tz);
+        if (text) {
+          previewEl.textContent = text;
+          previewEl.classList.remove('hidden');
+        } else {
+          previewEl.classList.add('hidden');
+        }
+      }
+
+      /**
+       * =========================================================================
+       * 5. Web Audio 合成音效與彈窗
+       * =========================================================================
+       */
+      function unlockAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          console.warn('音訊解鎖失敗:', err);
+        }
+      }
+
+      function playGentleChime() {
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.55);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.6);
+          });
+        } catch (err) {}
+      }
+
+      function playAlarmBeepOnce() {
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          [0, 0.22, 0.44].forEach(offset => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(880, now + offset);
+            osc.frequency.setValueAtTime(1046.5, now + offset + 0.08);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.28, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.19);
+          });
+        } catch (err) {}
+      }
+
+      function showVisualModal(item) {
+        playGentleChime();
+        const modal = document.getElementById('visual-modal');
+        document.getElementById('visual-modal-title').textContent = item.title || '提醒';
+        const tzLabel = TZ_LABELS[item.timezone] || '🇹🇼 台灣';
+        document.getElementById('visual-modal-time').textContent = `${item.date} ${item.time}（${tzLabel}）`;
+        document.getElementById('visual-modal-notes').textContent = item.notes || '時間到了，請記得處理此事項。';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function showAlarmModal(item) {
+        activeAlarmItem = item;
+        const modal = document.getElementById('alarm-modal');
+        const now = new Date();
+        document.getElementById('alarm-modal-clock').textContent =
+          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        document.getElementById('alarm-modal-title').textContent = item.title || '鬧鐘';
+        document.getElementById('alarm-modal-notes').textContent = item.notes || '鬧鐘時間已到！';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        if (alarmInterval) clearInterval(alarmInterval);
+        playAlarmBeepOnce();
+        alarmInterval = setInterval(playAlarmBeepOnce, 1200);
+      }
+
+      function closeAlarmModal() {
+        if (alarmInterval) {
+          clearInterval(alarmInterval);
+          alarmInterval = null;
+        }
+        const modal = document.getElementById('alarm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeAlarmItem = null;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      /**
+       * =========================================================================
+       * 6. 頂部即時時鐘與鬧鐘輪詢
+       * =========================================================================
+       */
+      function updateLiveClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+
+        const timeEl = document.getElementById('live-time');
+        if (timeEl) timeEl.textContent = `${hh}:${mm}:${ss}`;
+
+        const dateEl = document.getElementById('live-date');
+        if (dateEl) {
+          dateEl.textContent = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 ${WEEKDAYS[now.getDay()]}`;
+        }
+
+        const lunar = getLunarParts(now);
+        const lunarEl = document.getElementById('live-lunar');
+        if (lunarEl) lunarEl.textContent = `農曆 ${lunar.monthName}${lunar.dayName}`;
+
+        const term = getSolarTerm(now);
+        const termEl = document.getElementById('live-solar-term');
+        if (termEl) {
+          if (term) {
+            termEl.textContent = term;
+            termEl.classList.remove('hidden');
+          } else {
+            termEl.classList.add('hidden');
+          }
+        }
+
+        const holiday = getHoliday(now, lunar);
+        const holEl = document.getElementById('live-holiday');
+        if (holEl) {
+          if (holiday) {
+            holEl.textContent = holiday;
+            holEl.classList.remove('hidden');
+          } else {
+            holEl.classList.add('hidden');
+          }
+        }
+
+        // 檢查到期提醒（比對實際 UTC 時間戳，誤差 0~59 秒內觸發一次）
+        const nowMs = now.getTime();
+        appData.reminders.forEach(item => {
+          if (!item || item.enabled === false || !item.date || !item.time) return;
+          const targetMs = zonedDateTimeToUtcMs(item.date, item.time, item.timezone || 'Asia/Taipei');
+          const diff = nowMs - targetMs;
+          const trigKey = `${item.id}_${targetMs}`;
+          if (diff >= 0 && diff < 60000 && !triggeredKeys.has(trigKey)) {
+            triggeredKeys.add(trigKey);
+            if (item.mode === 'alarm') showAlarmModal(item);
+            else showVisualModal(item);
+          }
+        });
+      }
+
+      /**
+       * =========================================================================
+       * 7. 月曆渲染與每月備註
+       * =========================================================================
+       */
+      function initYearMonthSelects() {
+        const ySel = document.getElementById('select-year');
+        const mSel = document.getElementById('select-month');
+        if (!ySel || !mSel) return;
+        ySel.innerHTML = '';
+        for (let y = 1950; y <= 2099; y++) {
+          const opt = document.createElement('option');
+          opt.value = y;
+          opt.textContent = `${y} 年`;
+          ySel.appendChild(opt);
+        }
+        mSel.innerHTML = '';
+        for (let m = 0; m < 12; m++) {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = `${m + 1} 月`;
+          mSel.appendChild(opt);
+        }
+      }
+
+      function renderMonthlyNote() {
+        const mKey = getMonthKey(currentYear, currentMonth);
+        const titleEl = document.getElementById('monthly-note-title');
+        if (titleEl) {
+          titleEl.innerHTML = `<span class="w-1.5 h-5 rounded-full bg-[#60a5fa] inline-block"></span><span>${currentYear}年${String(currentMonth + 1).padStart(2, '0')}月 備註欄</span>`;
+        }
+        const inputEl = document.getElementById('monthly-note-input');
+        if (inputEl) {
+          inputEl.value = appData.monthlyNotes[mKey] || '';
+        }
+      }
+
       function renderCalendar() {
         try {
           const ySel = document.getElementById('select-year');
           const mSel = document.getElementById('select-month');
           if (ySel) ySel.value = currentYear;
           if (mSel) mSel.value = currentMonth;
+
           renderMonthlyNote();
           renderFinancePeriodStats();
-// ... existing code ... -->
+
+          const grid = document.getElementById('calendar-grid');
+          if (!grid) return;
+          grid.innerHTML = '';
+
+          const firstDay = new Date(currentYear, currentMonth, 1);
+          const startWeekday = firstDay.getDay();
+          const todayStr = formatDateISO(new Date());
+
+          // 建立每日各分類計數表以加速渲染
+          const remDates = new Set(appData.reminders.map(r => r.date));
+          const taskDates = new Set(appData.tasks.map(t => t.date));
+          const finDates = new Set(appData.finance.map(f => f.date));
+
+          for (let i = 0; i < 42; i++) {
+            const cellDate = new Date(currentYear, currentMonth, 1 - startWeekday + i, 12, 0, 0);
+            const dateStr = formatDateISO(cellDate);
+            const isCurrentMonth = cellDate.getMonth() === currentMonth;
+            const isToday = dateStr === todayStr;
+            const isSelected = dateStr === selectedDateStr;
+            const weekday = cellDate.getDay();
+            const isWeekend = weekday === 0 || weekday === 6;
+
+            const lunar = getLunarParts(cellDate);
+            const lunarDisplay = lunar.day === 1 ? lunar.monthName : lunar.dayName;
+            const solarTerm = getSolarTerm(cellDate);
+            const holiday = getHoliday(cellDate, lunar);
+
+            const hasRem = remDates.has(dateStr);
+            const hasTask = taskDates.has(dateStr);
+            const hasFin = finDates.has(dateStr);
+
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = [
+              'flex flex-col items-center justify-start py-1.5 sm:py-2 px-0.5 min-h-[76px] sm:min-h-[90px] transition relative text-center focus:outline-none',
+              isSelected
+                ? 'bg-[#1e293b] ring-2 ring-inset ring-[#60a5fa] z-10'
+                : (isCurrentMonth ? 'bg-[#131c31] hover:bg-[#19243d]' : 'bg-[#0e1526] hover:bg-[#131c31] opacity-45')
+            ].join(' ');
+
+            // 第 3 層：優先顯示節氣或節日（絕不遮蔽第 2 層農曆日期）
+            let tagHtml = `<div class="h-[15px] sm:h-[17px] leading-tight text-[10px] sm:text-[11px] font-semibold truncate max-w-full px-0.5 mt-0.5">`;
+            if (holiday) {
+              tagHtml += `<span class="text-[#fb7185]">${holiday}</span>`;
+            } else if (solarTerm) {
+              tagHtml += `<span class="text-[#60a5fa]">${solarTerm}</span>`;
+            } else {
+              tagHtml += `&nbsp;`;
+            }
+            tagHtml += `</div>`;
+
+            // 第 4 層：三色小圓點
+            let dotsHtml = `<div class="flex items-center justify-center gap-1 h-[10px] mt-1">`;
+            if (hasRem) dotsHtml += `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#facc15] shadow-[0_0_5px_#facc15]"></span>`;
+            if (hasTask) dotsHtml += `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#a78bfa] shadow-[0_0_5px_#a78bfa]"></span>`;
+            if (hasFin) dotsHtml += `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#34d399] shadow-[0_0_5px_#34d399]"></span>`;
+            dotsHtml += `</div>`;
+
+            const solarNumClass = isToday
+              ? 'w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#facc15] text-slate-950 font-bold flex items-center justify-center text-xs sm:text-sm'
+              : `text-sm sm:text-base font-bold leading-6 sm:leading-7 ${isWeekend ? 'text-rose-300' : 'text-white'}`;
+
+            cell.innerHTML = `
+              <div class="${solarNumClass}">${cellDate.getDate()}</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-400 leading-tight mt-0.5 truncate max-w-full">${lunarDisplay}</div>
+              ${tagHtml}
+              ${dotsHtml}
+            `;
+
+            cell.addEventListener('click', () => {
+              selectedDateStr = dateStr;
+              if (!isCurrentMonth) {
+                currentYear = cellDate.getFullYear();
+                currentMonth = cellDate.getMonth();
+              }
+              renderCalendar();
+              renderDayPanel();
+            });
+
+            grid.appendChild(cell);
+          }
+        } catch (err) {
+          console.error('渲染月曆發生錯誤:', err);
+        }
+      }
+
+      /**
+       * =========================================================================
+       * 8. 單日面板與分頁切換
+       * =========================================================================
+       */
+      window.switchTab = function (tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tabName;
+          btn.className = isAct
+            ? 'tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 bg-[#1e293b] text-white border border-[#334155] shadow'
+            : 'tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent';
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.add('hidden');
+        });
+        const targetPanel = document.getElementById(`tab-content-${tabName}`);
+        if (targetPanel) targetPanel.classList.remove('hidden');
+      };
+
+      function renderDayPanel() {
+        const dObj = parseDateISO(selectedDateStr);
+        const lunar = getLunarParts(dObj);
+        const term = getSolarTerm(dObj);
+        const holiday = getHoliday(dObj, lunar);
+
+        document.getElementById('panel-date-title').textContent =
+          `${dObj.getFullYear()} 年 ${dObj.getMonth() + 1} 月 ${dObj.getDate()} 日 ${WEEKDAYS[dObj.getDay()]}`;
+        document.getElementById('panel-date-lunar').textContent = `農曆 ${lunar.monthName}${lunar.dayName}`;
+
+        const badgesEl = document.getElementById('panel-date-badges');
+        badgesEl.innerHTML = '';
+        if (term) {
+          badgesEl.innerHTML += `<span class="px-2 py-0.5 rounded-full bg-[#60a5fa]/15 text-[#60a5fa] border border-[#60a5fa]/35 text-xs font-semibold">${term}</span>`;
+        }
+        if (holiday) {
+          badgesEl.innerHTML += `<span class="px-2 py-0.5 rounded-full bg-[#fb7185]/15 text-[#fb7185] border border-[#fb7185]/35 text-xs font-semibold">${holiday}</span>`;
+        }
+
+        updateTimezonePreview();
+        renderReminderList();
+        renderTaskList();
+        renderFinanceList();
+      }
+
+      /**
+       * =========================================================================
+       * 9. 🟡 提醒事項列表與 🟣 一般事項列表
+       * =========================================================================
+       */
+      function renderReminderList() {
+        const list = appData.reminders
+          .filter(r => r.date === selectedDateStr)
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+        document.getElementById('badge-count-reminders').textContent = `(${list.length})`;
+
+        const container = document.getElementById('list-reminders');
+        if (!container) return;
+        if (list.length === 0) {
+          container.innerHTML = `<div class="text-center py-6 rounded-xl bg-[#0b1120]/60 border border-dashed border-[#243049] text-slate-400 text-xs">本日尚無提醒事項</div>`;
+          return;
+        }
+
+        container.innerHTML = '';
+        list.forEach(item => {
+          const isAlarm = item.mode === 'alarm';
+          const tzLabel = TZ_LABELS[item.timezone] || '🇹🇼 台灣';
+          const twHint = formatTaiwanEquivalent(item.date, item.time, item.timezone);
+          const card = document.createElement('div');
+          card.className = `p-3 rounded-xl bg-[#0b1120]/90 border border-[#243049] flex flex-col gap-1.5 ${item.enabled === false ? 'opacity-50' : ''}`;
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-bold text-[#facc15] tabular-nums">${escapeHTML(item.time)}</span>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded bg-[#131c31] border border-[#243049] text-slate-300">${tzLabel}</span>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded ${isAlarm ? 'bg-[#fb7185]/15 text-[#fb7185]' : 'bg-[#60a5fa]/15 text-[#60a5fa]'}">${isAlarm ? '⏰ 鬧鐘' : '🔔 畫面'}</span>
+                </div>
+                <div class="text-sm font-semibold text-white mt-1 break-words">${escapeHTML(item.title)}</div>
+                ${twHint ? `<div class="text-[11px] text-[#60a5fa] mt-0.5">${escapeHTML(twHint)}</div>` : ''}
+                ${item.notes ? `<div class="text-xs text-slate-400 mt-0.5 break-words">${escapeHTML(item.notes)}</div>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-act="toggle" title="開關提醒" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${item.enabled === false ? 'bg-[#131c31] text-slate-400 border-[#243049]' : 'bg-[#facc15]/15 text-[#facc15] border-[#facc15]/40'}">
+                  ${item.enabled === false ? '已停用' : '啟用'}
+                </button>
+                <button type="button" data-act="ics" title="匯出 .ics" class="p-1.5 rounded-lg text-slate-400 hover:text-[#60a5fa] hover:bg-[#131c31] transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                </button>
+                <button type="button" data-act="del" title="刪除" class="p-1.5 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+          card.querySelector('[data-act="toggle"]').addEventListener('click', () => {
+            item.enabled = item.enabled === false;
+            saveData();
+            renderReminderList();
+          });
+          card.querySelector('[data-act="ics"]').addEventListener('click', () => {
+            exportRemindersICS([item], `${item.title || '提醒'}.ics`);
+          });
+          card.querySelector('[data-act="del"]').addEventListener('click', () => {
+            appData.reminders = appData.reminders.filter(r => r.id !== item.id);
+            saveData();
+            renderCalendar();
+            renderDayPanel();
+            showToast('已刪除提醒');
+          });
+          container.appendChild(card);
+        });
+      }
+
+      function renderTaskList() {
+        const list = appData.tasks.filter(t => t.date === selectedDateStr);
+        document.getElementById('badge-count-tasks').textContent = `(${list.length})`;
+
+        const container = document.getElementById('list-tasks');
+        if (!container) return;
+        if (list.length === 0) {
+          container.innerHTML = `<div class="text-center py-6 rounded-xl bg-[#0b1120]/60 border border-dashed border-[#243049] text-slate-400 text-xs">本日尚無事項</div>`;
+          return;
+        }
+
+        container.innerHTML = '';
+        list.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-[#0b1120]/90 border border-[#243049] flex items-start justify-between gap-2.5';
+          card.innerHTML = `
+            <label class="flex items-start gap-2.5 min-w-0 cursor-pointer flex-1">
+              <input type="checkbox" ${item.completed ? 'checked' : ''} class="mt-1 w-4 h-4 rounded accent-[#a78bfa] cursor-pointer shrink-0" />
+              <div class="min-w-0">
+                <div class="text-sm font-medium break-words ${item.completed ? 'line-through text-slate-500' : 'text-white'}">${escapeHTML(item.title)}</div>
+                ${item.notes ? `<div class="text-xs text-slate-400 mt-0.5 whitespace-pre-wrap break-words">${escapeHTML(item.notes)}</div>` : ''}
+              </div>
+            </label>
+            <button type="button" data-act="del" title="刪除" class="p-1 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          `;
+          card.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
+            item.completed = e.target.checked;
+            saveData();
+            renderTaskList();
+          });
+          card.querySelector('[data-act="del"]').addEventListener('click', () => {
+            appData.tasks = appData.tasks.filter(t => t.id !== item.id);
+            saveData();
+            renderCalendar();
+            renderDayPanel();
+            showToast('已刪除事項');
+          });
+          container.appendChild(card);
+        });
+      }
+
+      /**
+       * =========================================================================
+       * 10. 🟢 帳務功能（iOS 100% 可點擊控制 ＋ 單日／本月／年度精準統計）
+       * =========================================================================
+       */
+      function renderFinanceCategoryChips(type) {
+        const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+        const container = document.getElementById('fin-category-chips');
+        const hiddenInput = document.getElementById('fin-category');
+        if (!container || !hiddenInput) return;
+
+        hiddenInput.value = categories[0];
+        container.innerHTML = '';
+        categories.forEach((cat, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = cat;
+          const isSelected = idx === 0;
+          btn.className = isSelected
+            ? (type === 'income'
+              ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60'
+              : 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/60')
+            : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white';
+
+          btn.addEventListener('click', () => {
+            hiddenInput.value = cat;
+            Array.from(container.children).forEach(child => {
+              const active = child.textContent === cat;
+              child.className = active
+                ? (type === 'income'
+                  ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60'
+                  : 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/60')
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white';
+            });
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      // 全域掛載：確保 iOS Safari inline onclick 100% 即時觸發
+      window.setFinanceType = function (type) {
+        const typeInput = document.getElementById('fin-type');
+        const btnExp = document.getElementById('btn-type-expense');
+        const btnInc = document.getElementById('btn-type-income');
+        const paySection = document.getElementById('fin-payment-section');
+        if (!typeInput) return;
+
+        typeInput.value = type;
+        if (type === 'expense') {
+          btnExp.className = 'py-2 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50';
+          btnInc.className = 'py-2 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
+          if (paySection) paySection.classList.remove('hidden');
+          // 恢復目前付款方式對應的銀行顯示狀態
+          const curPay = document.getElementById('fin-payment').value || 'cash';
+          window.setPaymentMethod(curPay);
+        } else {
+          btnInc.className = 'py-2 rounded-lg text-xs font-bold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/50';
+          btnExp.className = 'py-2 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
+          if (paySection) paySection.classList.add('hidden');
+        }
+        renderFinanceCategoryChips(type);
+      };
+
+      window.setPaymentMethod = function (method) {
+        const norm = normalizePaymentMethod(method);
+        const payInput = document.getElementById('fin-payment');
+        const btnCard = document.getElementById('pay-btn-card');
+        const btnEasy = document.getElementById('pay-btn-easycard');
+        const btnCash = document.getElementById('pay-btn-cash');
+        const bankSection = document.getElementById('fin-bank-section');
+
+        if (payInput) payInput.value = norm;
+
+        const baseInactive = 'py-2 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049]';
+        if (btnCard) btnCard.className = norm === 'card'
+          ? 'py-2 rounded-lg text-xs font-bold border transition bg-amber-500/20 text-amber-300 border-amber-500/60'
+          : baseInactive;
+        if (btnEasy) btnEasy.className = norm === 'easycard'
+          ? 'py-2 rounded-lg text-xs font-bold border transition bg-sky-500/20 text-sky-300 border-sky-500/60'
+          : baseInactive;
+        if (btnCash) btnCash.className = norm === 'cash'
+          ? 'py-2 rounded-lg text-xs font-bold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60'
+          : baseInactive;
+
+        if (bankSection) {
+          if (norm === 'card') {
+            bankSection.classList.remove('hidden');
+            const curBank = document.getElementById('fin-bank').value || '國泰';
+            window.setBank(curBank);
+          } else {
+            bankSection.classList.add('hidden');
+          }
+        }
+      };
+
+      window.setBank = function (bankName) {
+        const bankInput = document.getElementById('fin-bank');
+        if (bankInput) bankInput.value = bankName;
+        BANKS.forEach(b => {
+          const el = document.getElementById(`bank-btn-${b}`);
+          if (!el) return;
+          el.className = b === bankName
+            ? 'py-2 rounded-lg text-xs font-bold border transition bg-amber-500/20 text-amber-300 border-amber-500/60'
+            : 'py-2 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049]';
+        });
+      };
+
       function renderFinancePeriodStats() {
         const monthPrefix = getMonthKey(currentYear, currentMonth); // YYYY-MM
         const yearPrefix = `${currentYear}-`; // YYYY-
@@ -557,8 +1438,8 @@
         appData.finance.forEach(f => {
           if (!f || !f.date) return;
           const amt = Number(f.amount) || 0;
-          const pay = f.paymentMethod || '現金';
-          const isCard = pay === '刷卡' || pay === '悠遊卡';
+          const pay = normalizePaymentMethod(f.paymentMethod);
+          const isCard = pay === 'card' || pay === 'easycard';
 
           if (f.date.startsWith(monthPrefix)) {
             if (f.type === 'income') mIncome += amt;
@@ -594,18 +1475,19 @@
       }
 
       function renderFinanceList() {
-        const list = appData.finance.filter(f => f.date === selectedDateStr);
+        const list = appData.finance.filter(f => f && f.date === selectedDateStr);
         document.getElementById('badge-count-finance').textContent = `(${list.length})`;
 
         let dayIncome = 0;
         let dayCashExpense = 0;
         let dayCardExpense = 0;
+
         list.forEach(f => {
           const amt = Number(f.amount) || 0;
-          const pay = f.paymentMethod || '現金';
+          const pay = normalizePaymentMethod(f.paymentMethod);
           if (f.type === 'income') {
             dayIncome += amt;
-          } else if (pay === '刷卡' || pay === '悠遊卡') {
+          } else if (pay === 'card' || pay === 'easycard') {
             dayCardExpense += amt;
           } else {
             dayCashExpense += amt;
@@ -620,7 +1502,9 @@
 
         const dayCashBalEl = document.getElementById('day-cash-balance');
         dayCashBalEl.textContent = formatMoney(dayCashBal);
-        dayCashBalEl.className = `text-sm sm:text-base font-bold mt-0.5 ${dayCashBal > 0 ? 'text-[#34d399]' : dayCashBal < 0 ? 'text-[#fb7185]' : 'text-white'}`;
+        dayCashBalEl.className = `text-sm sm:text-base font-bold mt-0.5 ${
+          dayCashBal > 0 ? 'text-[#34d399]' : dayCashBal < 0 ? 'text-[#fb7185]' : 'text-white'
+        }`;
 
         renderFinancePeriodStats();
 
@@ -634,13 +1518,19 @@
         container.innerHTML = '';
         list.forEach(item => {
           const isInc = item.type === 'income';
-          const pay = isInc ? '現金' : (item.paymentMethod || '現金');
-          const payLabel = (pay === '刷卡' && item.bank) ? `刷卡・${item.bank}` : pay;
-          const isCard = !isInc && (pay === '刷卡' || pay === '悠遊卡');
-          const payBadgeClass = isCard
-            ? 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
-            : 'bg-slate-800 text-slate-300 border border-[#243049]';
+          const pay = isInc ? 'cash' : normalizePaymentMethod(item.paymentMethod);
+          let payLabel = '現金';
+          if (pay === 'card') payLabel = item.bank ? `刷卡・${item.bank}` : '刷卡';
+          else if (pay === 'easycard') payLabel = '悠遊卡';
 
+          const isCard = !isInc && (pay === 'card' || pay === 'easycard');
+          const payBadgeClass = pay === 'card'
+            ? 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
+            : pay === 'easycard'
+              ? 'bg-sky-500/15 text-sky-300 border border-sky-500/35'
+              : 'bg-slate-800 text-slate-300 border border-[#243049]';
+
+          const amt = Number(item.amount) || 0;
           const card = document.createElement('div');
           card.className = 'p-3 rounded-xl bg-[#0b1120]/90 border border-[#243049] flex items-center justify-between gap-2';
           card.innerHTML = `
@@ -648,16 +1538,16 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${
                   isInc ? 'bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/35' : 'bg-[#fb7185]/15 text-[#fb7185] border border-[#fb7185]/35'
-                }">${escapeHTML(item.category)}</span>
+                }">${escapeHTML(item.category || (isInc ? '收入' : '支出'))}</span>
                 <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${payBadgeClass}">${escapeHTML(payLabel)}</span>
               </div>
               <span class="text-xs text-slate-200 truncate">${escapeHTML(item.note || (isInc ? '收入' : '支出'))}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-sm font-bold tabular-nums ${isInc ? 'text-[#34d399]' : (isCard ? 'text-amber-300' : 'text-[#fb7185]')}">
-                ${isInc ? '+' : '-'}$${Number(item.amount).toLocaleString('zh-TW')}
+                ${isInc ? '+' : '-'}$${amt.toLocaleString('zh-TW')}
               </span>
-              <button type="button" data-act="del" title="刪除" class="p-1 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition">
+              <button type="button" data-act="del" title="刪除" class="p-1.5 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
             </div>
@@ -675,7 +1565,7 @@
 
       /**
        * =========================================================================
-       * 10. 匯出 .ics 行事曆
+       * 11. 匯出 .ics 行事曆
        * =========================================================================
        */
       function exportRemindersICS(items, filename) {
@@ -726,13 +1616,14 @@
 
       /**
        * =========================================================================
-       * 11. 初始化與事件綁定
+       * 12. 初始化與事件綁定
        * =========================================================================
        */
       function initApp() {
         try {
           initYearMonthSelects();
-          renderFinanceCategoryChips('expense');
+          window.setFinanceType('expense');
+          window.setPaymentMethod('cash');
 
           const nextMin = new Date(Date.now() + 60000);
           const remTimeEl = document.getElementById('rem-time');
@@ -740,7 +1631,7 @@
             remTimeEl.value = `${String(nextMin.getHours()).padStart(2, '0')}:${String(nextMin.getMinutes()).padStart(2, '0')}`;
           }
 
-          switchTab('reminders');
+          window.switchTab('reminders');
           renderCalendar();
           renderDayPanel();
           updateLiveClock();
@@ -792,11 +1683,6 @@
               if (noteSaveTimer) clearTimeout(noteSaveTimer);
               noteSaveTimer = setTimeout(() => statusEl.classList.add('opacity-0'), 1800);
             }
-          });
-
-          // 分頁切換
-          document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
           });
 
           // 時區與時間即時換算
@@ -871,1748 +1757,38 @@
             showToast('已新增事項');
           });
 
-          // 帳務支出／收入切換
-          const btnExp = document.getElementById('btn-type-expense');
-          const btnInc = document.getElementById('btn-type-income');
-          const paySection = document.getElementById('fin-payment-section');
-          btnExp.addEventListener('click', () => {
-            document.getElementById('fin-type').value = 'expense';
-            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50';
-            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
-            if (paySection) paySection.classList.remove('hidden');
-            renderFinanceCategoryChips('expense');
-          });
-          btnInc.addEventListener('click', () => {
-            document.getElementById('fin-type').value = 'income';
-            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/50';
-            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
-            if (paySection) paySection.classList.add('hidden');
-            renderFinanceCategoryChips('income');
-          });
-
-          // 付款方式切換（刷卡 / 悠遊卡 / 現金）
-          const bankSection = document.getElementById('fin-bank-section');
-          document.querySelectorAll('.pay-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const pay = btn.dataset.pay;
-              document.getElementById('fin-payment').value = pay;
-              document.querySelectorAll('.pay-btn').forEach(b => {
-                const isSelected = b.dataset.pay === pay;
-                if (isSelected) {
-                  b.className = (pay === '現金')
-                    ? 'pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/60'
-                    : 'pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-amber-500/20 text-amber-300 border-amber-500/60';
-                } else {
-                  b.className = 'pay-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white';
-                }
-              });
-              if (bankSection) {
-                if (pay === '刷卡') bankSection.classList.remove('hidden');
-                else bankSection.classList.add('hidden');
-              }
-            });
-          });
-
-          // 刷卡銀行切換（國泰 / 中信 / 富邦 / 兆豐）
-          document.querySelectorAll('.bank-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const bank = btn.dataset.bank;
-              document.getElementById('fin-bank').value = bank;
-              document.querySelectorAll('.bank-btn').forEach(b => {
-                const isSelected = b.dataset.bank === bank;
-                b.className = isSelected
-                  ? 'bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-amber-500/20 text-amber-300 border-amber-500/60'
-                  : 'bank-btn py-1.5 rounded-lg text-xs font-semibold border transition bg-[#131c31] text-slate-300 border-[#243049] hover:text-white';
-              });
-            });
-          });
-
-          // 新增帳務
+          // 新增帳務（單一乾淨事件，絕無重複）
           document.getElementById('form-finance').addEventListener('submit', (e) => {
             e.preventDefault();
             const type = document.getElementById('fin-type').value;
             const category = document.getElementById('fin-category').value;
             const amount = Number(document.getElementById('fin-amount').value);
             const note = document.getElementById('fin-note').value.trim();
-            const paymentMethod = type === 'income' ? '現金' : (document.getElementById('fin-payment').value || '現金');
-            const bank = (type === 'expense' && paymentMethod === '刷卡') ? (document.getElementById('fin-bank').value || '國泰') : '';
+            const paymentMethod = type === 'income' ? 'cash' : normalizePaymentMethod(document.getElementById('fin-payment').value);
+            const bank = (type === 'expense' && paymentMethod === 'card') ? (document.getElementById('fin-bank').value || '國泰') : '';
+
             if (!amount || amount <= 0) return;
 
             appData.finance.push({
               id: 'fin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
               date: selectedDateStr,
-              type, category, amount, note, paymentMethod, bank
+              type,
+              category,
+              amount,
+              note,
+              paymentMethod,
+              bank
             });
             saveData();
             document.getElementById('fin-amount').value = '';
             document.getElementById('fin-note').value = '';
             renderCalendar();
             renderDayPanel();
-            const payHint = type === 'income' ? '' : `（${bank ? `刷卡・${bank}` : paymentMethod}）`;
+
+            const payHint = type === 'income'
+              ? ''
+              : `（${paymentMethod === 'card' ? `刷卡・${bank}` : paymentMethod === 'easycard' ? '悠遊卡' : '現金'}）`;
             showToast(`已新增${type === 'income' ? '收入' : '支出'}：${category}${payHint} $${amount.toLocaleString('zh-TW')}`);
-          });
-          btnInc.addEventListener('click', () => {
-            document.getElementById('fin-type').value = 'income';
-            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/50';
-            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
-            renderFinanceCategoryChips('income');
-          });
-
-          // 新增帳務
-          document.getElementById('form-finance').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const type = document.getElementById('fin-type').value;
-            const category = document.getElementById('fin-category').value;
-            const amount = Number(document.getElementById('fin-amount').value);
-            const note = document.getElementById('fin-note').value.trim();
-            if (!amount || amount <= 0) return;
-
-            appData.finance.push({
-              id: 'fin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-              date: selectedDateStr,
-              type, category, amount, note
-            });
-            saveData();
-            document.getElementById('fin-amount').value = '';
-            document.getElementById('fin-note').value = '';
-            renderCalendar();
-            renderDayPanel();
-            showToast(`已新增${type === 'income' ? '收入' : '支出'}：${category} $${amount.toLocaleString('zh-TW')}`);
-          });
-
-          // 彈窗按鈕
-          document.getElementById('btn-close-visual').addEventListener('click', () => {
-            const m = document.getElementById('visual-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-          });
-          document.getElementById('btn-stop-alarm').addEventListener('click', () => {
-            closeAlarmModal();
-            showToast('鬧鐘已停止');
-          });
-          document.getElementById('btn-snooze-alarm').addEventListener('click', () => {
-            const copy = activeAlarmItem ? { ...activeAlarmItem } : { title: '貪睡鬧鐘', notes: '' };
-            closeAlarmModal();
-            const until = new Date(Date.now() + 5 * 60 * 1000);
-            const label = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
-            const badge = document.getElementById('snooze-badge');
-            if (badge) {
-              badge.textContent = `💤 貪睡至 ${label}`;
-              badge.classList.remove('hidden');
-            }
-            setTimeout(() => {
-              if (badge) badge.classList.add('hidden');
-              showAlarmModal({ ...copy, title: `[貪睡] ${copy.title}` });
-            }, 5 * 60 * 1000);
-            showToast(`已貪睡 5 分鐘（${label} 再次響鈴）`);
-          });
-        } catch (err) {
-          console.error('應用程式初始化失敗:', err);
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initApp);
-      } else {
-        initApp();
-      }
-    })();
-  </script>
-</body>
-</html>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          },
-          keyframes: {
-            ring: {
-              '0%, 100%': { transform: 'rotate(0deg)' },
-              '15%': { transform: 'rotate(18deg)' },
-              '30%': { transform: 'rotate(-16deg)' },
-              '45%': { transform: 'rotate(12deg)' },
-              '60%': { transform: 'rotate(-10deg)' },
-              '75%': { transform: 'rotate(6deg)' },
-            },
-            pulseGlow: {
-              '0%, 100%': { boxShadow: '0 0 22px rgba(250, 204, 21, 0.28)' },
-              '50%': { boxShadow: '0 0 48px rgba(250, 204, 21, 0.65)' },
-            }
-          },
-          animation: {
-            ring: 'ring 0.75s ease-in-out infinite',
-            pulseGlow: 'pulseGlow 1.5s ease-in-out infinite',
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    body {
-      background-color: #0b1120;
-      color: #f1f5f9;
-      -webkit-tap-highlight-color: transparent;
-    }
-    /* 確保 7 欄在手機直式畫面下絕對等寬不擠壓 */
-    .cal-grid-7 {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
-    /* 深色捲軸 */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0b1120;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #243049;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #334155;
-    }
-    /* 深色模式時間選擇器圖示反白 */
-    input[type="time"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.85);
-      cursor: pointer;
-    }
-  </style>
-</head>
-<body class="bg-[#0b1120] text-slate-100 min-h-screen antialiased selection:bg-[#60a5fa]/30 selection:text-sky-200">
-
-  <!-- 主容器 -->
-  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 flex flex-col min-h-screen gap-4">
-
-    <!-- 1. 頂部即時時鐘與導覽列 -->
-    <header class="bg-[#131c31] border border-[#243049] rounded-2xl p-4 sm:px-5 shadow-xl shadow-black/40">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <!-- 左側：即時時鐘、國曆、農曆、節氣與節日 -->
-        <div class="flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-xl bg-[#0b1120] border border-[#243049] flex items-center justify-center text-[#facc15] shrink-0 shadow-inner">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-baseline gap-2.5 flex-wrap">
-              <span id="live-time" class="text-2xl sm:text-3xl font-bold tracking-wider text-white tabular-nums">--:--:--</span>
-              <span id="live-date" class="text-sm sm:text-base text-slate-200 font-medium">載入中...</span>
-            </div>
-            <div class="flex items-center gap-2 mt-1 text-xs sm:text-sm flex-wrap">
-              <span id="live-lunar" class="text-slate-300">農曆計算中...</span>
-              <span id="live-solar-term" class="hidden px-2 py-0.5 rounded-full bg-[#60a5fa]/15 text-[#60a5fa] border border-[#60a5fa]/35 text-xs font-semibold"></span>
-              <span id="live-holiday" class="hidden px-2 py-0.5 rounded-full bg-[#fb7185]/15 text-[#fb7185] border border-[#fb7185]/35 text-xs font-semibold"></span>
-              <span id="snooze-badge" class="hidden px-2 py-0.5 rounded-full bg-[#facc15]/15 text-[#facc15] border border-[#facc15]/35 text-xs font-semibold"></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 右側：月份切換與音效解鎖 -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center bg-[#0b1120] border border-[#243049] rounded-xl p-1">
-            <button id="btn-prev-month" type="button" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm text-slate-200 hover:bg-[#1e293b] transition font-medium">
-              ‹ 上個月
-            </button>
-            <button id="btn-today" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-[#facc15] hover:bg-yellow-300 text-slate-950 font-bold transition mx-1 shadow">
-              回到今天
-            </button>
-            <button id="btn-next-month" type="button" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm text-slate-200 hover:bg-[#1e293b] transition font-medium">
-              下個月 ›
-            </button>
-          </div>
-
-          <button id="btn-unlock-audio" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#0b1120] hover:bg-[#1e293b] text-[#60a5fa] border border-[#60a5fa]/35 transition flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            </svg>
-            <span>解鎖/測試音效</span>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- 主內容區：桌面雙欄、手機單欄 -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-start">
-
-      <!-- 左欄：月曆主體 ＋ 每月備註欄 -->
-      <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
-
-        <!-- 2. 月曆卡片 -->
-        <div class="bg-[#131c31] border border-[#243049] rounded-2xl p-3 sm:p-5 shadow-xl shadow-black/40">
-
-          <!-- 年月下拉選單與節氣／節日色標 -->
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3.5">
-            <div class="flex items-center gap-2">
-              <select id="select-year" aria-label="選擇年份" class="bg-[#0b1120] border border-[#243049] text-white text-sm sm:text-base font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#60a5fa]/50 cursor-pointer"></select>
-              <select id="select-month" aria-label="選擇月份" class="bg-[#0b1120] border border-[#243049] text-white text-sm sm:text-base font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#60a5fa]/50 cursor-pointer"></select>
-            </div>
-            <div class="flex flex-wrap items-center gap-3.5 text-xs font-medium">
-              <span class="flex items-center gap-1.5 text-[#60a5fa]">
-                <span class="w-2.5 h-2.5 rounded-sm bg-[#60a5fa]"></span>24 節氣
-              </span>
-              <span class="flex items-center gap-1.5 text-[#fb7185]">
-                <span class="w-2.5 h-2.5 rounded-sm bg-[#fb7185]"></span>傳統／國定節日
-              </span>
-            </div>
-          </div>
-
-          <!-- 乾淨單一組：三色事項圓點圖例（不含整月帳務明細） -->
-          <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-[#0b1120] border border-[#243049] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm">
-            <div class="flex items-center gap-1.5 text-slate-100 font-medium">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#facc15] shadow-[0_0_8px_#facc15]"></span>
-              <span>提醒事項</span>
-            </div>
-            <div class="flex items-center gap-1.5 text-slate-100 font-medium">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#a78bfa] shadow-[0_0_8px_#a78bfa]"></span>
-              <span>事項</span>
-            </div>
-            <div class="flex items-center gap-1.5 text-slate-100 font-medium">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#34d399] shadow-[0_0_8px_#34d399]"></span>
-              <span>帳務</span>
-            </div>
-          </div>
-
-          <!-- 星期標題列 -->
-          <div class="cal-grid-7 border-t border-l border-r border-[#243049] rounded-t-xl overflow-hidden bg-[#0b1120] text-center text-xs sm:text-sm font-semibold">
-            <div class="py-2 text-rose-300 border-r border-[#243049]">日</div>
-            <div class="py-2 text-slate-300 border-r border-[#243049]">一</div>
-            <div class="py-2 text-slate-300 border-r border-[#243049]">二</div>
-            <div class="py-2 text-slate-300 border-r border-[#243049]">三</div>
-            <div class="py-2 text-slate-300 border-r border-[#243049]">四</div>
-            <div class="py-2 text-slate-300 border-r border-[#243049]">五</div>
-            <div class="py-2 text-rose-300">六</div>
-          </div>
-
-          <!-- 42 格日期網格 -->
-          <div id="calendar-grid" class="cal-grid-7 border border-[#243049] rounded-b-xl overflow-hidden bg-[#243049] gap-[1px]">
-            <!-- 由 JS 動態渲染 -->
-          </div>
-        </div>
-
-        <!-- 3. 每月備註欄 -->
-        <div class="bg-[#131c31] border border-[#243049] rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/40">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <label for="monthly-note-input" id="monthly-note-title" class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-              <span class="w-1.5 h-5 rounded-full bg-[#60a5fa] inline-block"></span>
-              <span>備註欄</span>
-            </label>
-            <span id="monthly-note-status" class="text-xs text-[#34d399] opacity-0 transition-opacity duration-300">✓ 已自動儲存</span>
-          </div>
-          <textarea
-            id="monthly-note-input"
-            rows="3"
-            placeholder="在這裡自由填寫這個月的目標、備忘錄、重要待辦或帳務總結...（輸入時自動儲存）"
-            class="w-full rounded-xl bg-[#0b1120] border border-[#243049] px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#60a5fa]/50 focus:border-[#60a5fa]/50 resize-y leading-relaxed"
-          ></textarea>
-        </div>
-
-      </section>
-
-      <!-- 4. 右欄：單日三分類管理面板 -->
-      <aside class="lg:col-span-5 xl:col-span-4 bg-[#131c31] border border-[#243049] rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/40 flex flex-col">
-
-        <!-- 選取日期標頭 -->
-        <div class="pb-3.5 border-b border-[#243049]">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 id="panel-date-title" class="text-lg sm:text-xl font-bold text-white">選取日期</h2>
-              <p id="panel-date-lunar" class="text-xs sm:text-sm text-slate-300 mt-0.5">農曆資訊</p>
-            </div>
-            <div id="panel-date-badges" class="flex flex-wrap justify-end gap-1.5"></div>
-          </div>
-
-          <!-- 三分類切換頁籤 -->
-          <div class="grid grid-cols-3 gap-1.5 mt-4 p-1 rounded-xl bg-[#0b1120] border border-[#243049]">
-            <button type="button" data-tab="reminders" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#facc15] shrink-0"></span>
-              <span class="truncate">提醒事項</span>
-              <span id="badge-count-reminders" class="text-[11px] opacity-75">(0)</span>
-            </button>
-            <button type="button" data-tab="tasks" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#a78bfa] shrink-0"></span>
-              <span class="truncate">事項</span>
-              <span id="badge-count-tasks" class="text-[11px] opacity-75">(0)</span>
-            </button>
-            <button type="button" data-tab="finance" class="tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#34d399] shrink-0"></span>
-              <span class="truncate">帳務</span>
-              <span id="badge-count-finance" class="text-[11px] opacity-75">(0)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 分頁 1：🟡 提醒事項 -->
-        <div id="tab-content-reminders" class="tab-panel pt-4 flex flex-col gap-4">
-          <form id="form-reminder" class="space-y-3 bg-[#0b1120]/80 border border-[#243049] rounded-xl p-3.5">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs font-bold text-[#facc15]">＋ 新增提醒事項</span>
-              <div class="flex items-center gap-1.5">
-                <button id="btn-export-all-ics" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-[#131c31] hover:bg-[#1e293b] text-slate-200 border border-[#243049] font-medium transition">
-                  匯出全部 .ics
-                </button>
-                <button id="btn-test-ring" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-[#fb7185]/15 hover:bg-[#fb7185]/25 text-[#fb7185] border border-[#fb7185]/35 font-semibold transition">
-                  🔊 測試響鈴
-                </button>
-              </div>
-            </div>
-
-            <input id="rem-title" type="text" required placeholder="提醒標題（例如：吃藥、開會、起床）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#facc15]/50" />
-
-            <!-- 多國時區選擇（第一項預設台灣時間） -->
-            <div>
-              <label for="rem-timezone" class="block text-[11px] text-slate-400 mb-1">提醒時區（可上下選擇多國時間）</label>
-              <select id="rem-timezone" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#facc15]/50 cursor-pointer">
-                <option value="Asia/Taipei" selected>🇹🇼 台灣時間 (台北 UTC+8)</option>
-                <option value="Asia/Tokyo">🇯🇵 日本時間 (東京 UTC+9)</option>
-                <option value="Asia/Seoul">🇰🇷 韓國時間 (首爾 UTC+9)</option>
-                <option value="Asia/Hong_Kong">🇭🇰 香港 / 澳門 (UTC+8)</option>
-                <option value="Asia/Singapore">🇸🇬 新加坡 (UTC+8)</option>
-                <option value="Asia/Bangkok">🇹🇭 泰國 (曼谷 UTC+7)</option>
-                <option value="Asia/Ho_Chi_Minh">🇻🇳 越南 (胡志明 UTC+7)</option>
-                <option value="Australia/Sydney">🇦🇺 澳洲 (雪梨)</option>
-                <option value="Australia/Melbourne">🇦🇺 澳洲 (墨爾本)</option>
-                <option value="Pacific/Auckland">🇳🇿 紐西蘭 (奧克蘭)</option>
-                <option value="Europe/London">🇬🇧 英國 (倫敦)</option>
-                <option value="Europe/Berlin">🇪🇺 歐洲中部 (巴黎/柏林)</option>
-                <option value="America/New_York">🇺🇸 美國東岸 (紐約)</option>
-                <option value="America/Los_Angeles">🇺🇸 美國西岸 (洛杉磯)</option>
-                <option value="America/Vancouver">🇨🇦 加拿大 (溫哥華)</option>
-              </select>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label for="rem-time" class="block text-[11px] text-slate-400 mb-1">提醒時間</label>
-                <input id="rem-time" type="time" required class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#facc15]/50" />
-              </div>
-              <div>
-                <label for="rem-mode" class="block text-[11px] text-slate-400 mb-1">提醒模式</label>
-                <select id="rem-mode" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-2.5 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#facc15]/50">
-                  <option value="visual">🔔 畫面提醒</option>
-                  <option value="alarm">⏰ 鬧鐘叫醒</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- 非台灣時區即時換算台灣時間提示 -->
-            <div id="rem-tz-preview" class="hidden text-xs px-3 py-1.5 rounded-lg bg-[#60a5fa]/10 border border-[#60a5fa]/30 text-[#60a5fa] font-medium"></div>
-
-            <input id="rem-notes" type="text" placeholder="備註（選填）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#facc15]/50" />
-
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#facc15] hover:bg-yellow-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-yellow-500/15">
-              新增提醒
-            </button>
-          </form>
-
-          <!-- 當日提醒列表 -->
-          <div id="list-reminders" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
-        </div>
-
-        <!-- 分頁 2：🟣 事項 -->
-        <div id="tab-content-tasks" class="tab-panel hidden pt-4 flex flex-col gap-4">
-          <form id="form-task" class="space-y-3 bg-[#0b1120]/80 border border-[#243049] rounded-xl p-3.5">
-            <span class="block text-xs font-bold text-[#a78bfa]">＋ 新增一般事項 / 待辦</span>
-            <input id="task-title" type="text" required placeholder="事項標題（例如：整理書桌、寄包裹）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#a78bfa]/50" />
-            <textarea id="task-notes" rows="2" placeholder="備註或細節（選填）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#a78bfa]/50 resize-none"></textarea>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#a78bfa] hover:bg-violet-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-violet-500/15">
-              新增事項
-            </button>
-          </form>
-
-          <!-- 當日事項列表 -->
-          <div id="list-tasks" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
-        </div>
-
-        <!-- 分頁 3：🟢 帳務 -->
-        <div id="tab-content-finance" class="tab-panel hidden pt-4 flex flex-col gap-4">
-          <!-- 單日收支加總卡片 -->
-          <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[#0b1120] border border-[#243049] text-center tabular-nums">
-            <div class="p-1.5 rounded-lg bg-[#34d399]/10 border border-[#34d399]/25">
-              <div class="text-[11px] text-slate-400">單日收入</div>
-              <div id="day-income" class="text-sm sm:text-base font-bold text-[#34d399] mt-0.5">$0</div>
-            </div>
-            <div class="p-1.5 rounded-lg bg-[#fb7185]/10 border border-[#fb7185]/25">
-              <div class="text-[11px] text-slate-400">單日支出</div>
-              <div id="day-expense" class="text-sm sm:text-base font-bold text-[#fb7185] mt-0.5">$0</div>
-            </div>
-            <div class="p-1.5 rounded-lg bg-[#131c31] border border-[#243049]">
-              <div class="text-[11px] text-slate-400">單日加總</div>
-              <div id="day-balance" class="text-sm sm:text-base font-bold text-white mt-0.5">$0</div>
-            </div>
-          </div>
-
-          <!-- 新增帳務表單 -->
-          <form id="form-finance" class="space-y-3 bg-[#0b1120]/80 border border-[#243049] rounded-xl p-3.5">
-            <!-- 支出 / 收入切換 -->
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="btn-type-expense" class="py-1.5 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50">
-                － 支出
-              </button>
-              <button type="button" id="btn-type-income" class="py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200">
-                ＋ 收入
-              </button>
-            </div>
-            <input type="hidden" id="fin-type" value="expense" />
-
-            <!-- 細分類別快選標籤 -->
-            <div>
-              <span class="block text-[11px] text-slate-400 mb-1.5">選擇細分類別</span>
-              <div id="fin-category-chips" class="flex flex-wrap gap-1.5"></div>
-              <input type="hidden" id="fin-category" value="餐飲" />
-            </div>
-
-            <!-- 金額與備註 -->
-            <div class="grid grid-cols-5 gap-2">
-              <div class="col-span-2">
-                <input id="fin-amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="金額" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#34d399]/50 tabular-nums" />
-              </div>
-              <div class="col-span-3">
-                <input id="fin-note" type="text" placeholder="備註（選填）" class="w-full rounded-xl bg-[#131c31] border border-[#243049] px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#34d399]/50" />
-              </div>
-            </div>
-
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#34d399] hover:bg-emerald-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/15">
-              新增帳務紀錄
-            </button>
-          </form>
-
-          <!-- 當日帳務列表 -->
-          <div id="list-finance" class="space-y-2 max-h-[290px] overflow-y-auto pr-1"></div>
-        </div>
-
-      </aside>
-    </main>
-  </div>
-
-  <!-- 畫面提醒彈窗 (Visual Reminder Modal) -->
-  <div id="visual-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md bg-[#131c31] border border-[#60a5fa]/50 rounded-2xl p-6 shadow-2xl">
-      <div class="flex items-center gap-3 mb-4">
-        <div class="w-11 h-11 rounded-xl bg-[#60a5fa]/20 border border-[#60a5fa]/35 flex items-center justify-center text-[#60a5fa] shrink-0">
-          <svg class="w-6 h-6 animate-bounce" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <span class="text-xs font-semibold text-[#60a5fa]">🔔 畫面提醒時間到</span>
-          <h3 id="visual-modal-title" class="text-xl font-bold text-white mt-0.5 break-words">提醒標題</h3>
-        </div>
-      </div>
-      <div class="bg-[#0b1120] border border-[#243049] rounded-xl p-3.5 mb-5">
-        <div id="visual-modal-time" class="text-xs text-slate-400 mb-1">時間</div>
-        <p id="visual-modal-notes" class="text-sm text-slate-200 whitespace-pre-wrap break-words"></p>
-      </div>
-      <button id="btn-close-visual" type="button" class="w-full py-2.5 rounded-xl bg-[#60a5fa] hover:bg-blue-300 text-slate-950 font-bold text-sm transition">
-        我知道了
-      </button>
-    </div>
-  </div>
-
-  <!-- 全螢幕鬧鐘叫醒彈窗 (Alarm Modal) -->
-  <div id="alarm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0b1120]/95 backdrop-blur-md p-4">
-    <div class="w-full max-w-lg bg-gradient-to-b from-[#131c31] to-[#0b1120] border-2 border-[#facc15]/75 rounded-3xl p-6 sm:p-8 text-center animate-pulseGlow">
-      <div class="w-20 h-20 mx-auto rounded-full bg-[#facc15]/20 border-2 border-[#facc15]/60 flex items-center justify-center text-[#facc15] mb-5">
-        <svg class="w-10 h-10 animate-ring" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </div>
-      <div class="text-xs font-bold tracking-widest uppercase text-[#facc15] mb-1">⏰ 鬧鐘響鈴中</div>
-      <div id="alarm-modal-clock" class="text-4xl sm:text-5xl font-bold text-white tabular-nums mb-3">--:--</div>
-      <h3 id="alarm-modal-title" class="text-2xl font-bold text-yellow-200 mb-2 break-words">鬧鐘標題</h3>
-      <p id="alarm-modal-notes" class="text-sm text-slate-300 bg-[#0b1120] border border-[#243049] rounded-xl p-3 mb-6 break-words"></p>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button id="btn-snooze-alarm" type="button" class="py-3.5 px-5 rounded-2xl bg-[#131c31] hover:bg-[#1e293b] text-[#facc15] border border-[#facc15]/45 font-bold text-base transition">
-          貪睡 5 分鐘
-        </button>
-        <button id="btn-stop-alarm" type="button" class="py-3.5 px-5 rounded-2xl bg-[#fb7185] hover:bg-rose-400 text-slate-950 font-bold text-base transition shadow-lg shadow-rose-500/30">
-          停止鬧鐘
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 輕量提示 (Toast) -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#131c31] border border-[#243049] text-slate-100 text-sm font-medium shadow-2xl whitespace-nowrap"></div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      /**
-       * =========================================================================
-       * 1. 常數與基礎設定
-       * =========================================================================
-       */
-      const STORAGE_KEY = 'dark_lunar_calendar_pro_v2';
-      const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-
-      const EXPENSE_CATEGORIES = ['餐飲', '交通', '購物', '日用品', '娛樂', '醫療', '帳單', '其他'];
-      const INCOME_CATEGORIES = ['薪資', '獎金', '投資理財', '兼職', '其他'];
-
-      const TIMEZONE_LABELS = {
-        'Asia/Taipei': '🇹🇼 台灣',
-        'Asia/Tokyo': '🇯🇵 日本',
-        'Asia/Seoul': '🇰🇷 韓國',
-        'Asia/Hong_Kong': '🇭🇰 港澳',
-        'Asia/Singapore': '🇸🇬 新加坡',
-        'Asia/Bangkok': '🇹🇭 泰國',
-        'Asia/Ho_Chi_Minh': '🇻🇳 越南',
-        'Australia/Sydney': '🇦🇺 雪梨',
-        'Australia/Melbourne': '🇦🇺 墨爾本',
-        'Pacific/Auckland': '🇳🇿 奧克蘭',
-        'Europe/London': '🇬🇧 倫敦',
-        'Europe/Berlin': '🇪🇺 歐中',
-        'America/New_York': '🇺🇸 美東',
-        'America/Los_Angeles': '🇺🇸 美西',
-        'America/Vancouver': '🇨🇦 溫哥華'
-      };
-
-      /**
-       * =========================================================================
-       * 2. LocalStorage 安全讀寫模組（含完整 try-catch 防護）
-       * =========================================================================
-       */
-      function getDefaultData() {
-        return {
-          reminders: [],
-          tasks: [],
-          finance: [],
-          monthlyNotes: {}
-        };
-      }
-
-      function loadData() {
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return getDefaultData();
-          const parsed = JSON.parse(raw);
-          return {
-            reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
-            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-            finance: Array.isArray(parsed.finance) ? parsed.finance : [],
-            monthlyNotes: (parsed.monthlyNotes && typeof parsed.monthlyNotes === 'object') ? parsed.monthlyNotes : {}
-          };
-        } catch (err) {
-          console.warn('讀取本機資料失敗，使用預設空資料:', err);
-          return getDefaultData();
-        }
-      }
-
-      function saveData() {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-        } catch (err) {
-          console.warn('儲存本機資料失敗:', err);
-        }
-      }
-
-      /**
-       * =========================================================================
-       * 3. 農曆、24 節氣與台灣傳統／國定假日計算（相容 iOS Safari）
-       * =========================================================================
-       */
-      const LUNAR_DAYS = [
-        '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
-        '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
-        '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
-      ];
-
-      const LUNAR_MONTH_MAP = {
-        '1': '正月', '2': '二月', '3': '三月', '4': '四月', '5': '五月', '6': '六月',
-        '7': '七月', '8': '八月', '9': '九月', '10': '十月', '11': '冬月', '12': '臘月',
-        '一月': '正月', '正月': '正月', '二月': '二月', '三月': '三月', '四月': '四月',
-        '五月': '五月', '六月': '六月', '七月': '七月', '八月': '八月', '九月': '九月',
-        '十月': '十月', '十一月': '冬月', '冬月': '冬月', '十二月': '臘月', '臘月': '臘月'
-      };
-
-      let chineseFmt = null;
-      try {
-        chineseFmt = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { month: 'long', day: 'numeric' });
-      } catch (e) {
-        chineseFmt = null;
-      }
-
-      function getLunarInfo(date) {
-        try {
-          if (!chineseFmt) {
-            return { monthName: '', dayName: '', dayNum: 0, isLeap: false, fullText: '', cellText: '' };
-          }
-          let rawM = '';
-          let rawD = '';
-          if (typeof chineseFmt.formatToParts === 'function') {
-            const parts = chineseFmt.formatToParts(date);
-            for (let i = 0; i < parts.length; i++) {
-              if (parts[i].type === 'month') rawM = parts[i].value;
-              if (parts[i].type === 'day') rawD = parts[i].value;
-            }
-          } else {
-            const str = chineseFmt.format(date);
-            const mMatch = str.match(/(閏|闰)?([正一二三四五六七八九十冬臘\d]+月)/);
-            const dMatch = str.match(/(\d+)$/);
-            if (mMatch) rawM = mMatch[0];
-            if (dMatch) rawD = dMatch[1];
-          }
-
-          const isLeap = rawM.indexOf('閏') !== -1 || rawM.indexOf('闰') !== -1;
-          const cleanM = rawM.replace(/[閏闰]/g, '').trim();
-          const mappedMonth = LUNAR_MONTH_MAP[cleanM] || cleanM;
-          const monthName = (isLeap ? '閏' : '') + mappedMonth;
-          const dayNum = parseInt(String(rawD).replace(/\D/g, ''), 10);
-          const dayName = (!isNaN(dayNum) && LUNAR_DAYS[dayNum]) ? LUNAR_DAYS[dayNum] : rawD;
-
-          return {
-            monthName,
-            dayName,
-            dayNum: isNaN(dayNum) ? 0 : dayNum,
-            isLeap,
-            fullText: `${monthName}${dayName}`,
-            cellText: dayNum === 1 ? monthName : dayName
-          };
-        } catch (err) {
-          return { monthName: '', dayName: '', dayNum: 0, isLeap: false, fullText: '', cellText: '' };
-        }
-      }
-
-      const SOLAR_TERMS = [
-        '小寒', '大寒', '立春', '雨水', '驚蟄', '春分',
-        '清明', '穀雨', '立夏', '小滿', '芒種', '夏至',
-        '小暑', '大暑', '立秋', '處暑', '白露', '秋分',
-        '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'
-      ];
-      const SOLAR_TERM_C_21 = [
-        5.4055, 20.12, 3.87, 18.73, 5.63, 20.646,
-        4.81, 20.1, 5.52, 21.04, 5.678, 21.37,
-        7.108, 22.83, 7.5, 23.13, 7.646, 23.042,
-        8.318, 23.438, 7.438, 22.36, 7.18, 21.94
-      ];
-
-      function getSolarTerm(year, month, day) {
-        if (year < 2000 || year > 2099) return '';
-        const y = year % 100;
-        const idx1 = (month - 1) * 2;
-        const idx2 = idx1 + 1;
-        const calcDay = (idx) => {
-          let d = Math.floor(y * 0.2422 + SOLAR_TERM_C_21[idx]) - Math.floor((y - 1) / 4);
-          if (idx === 0 && year === 2019) d -= 1;
-          if (idx === 23 && year === 2021) d -= 1;
-          return d;
-        };
-        if (day === calcDay(idx1)) return SOLAR_TERMS[idx1];
-        if (day === calcDay(idx2)) return SOLAR_TERMS[idx2];
-        return '';
-      }
-
-      function getHolidayName(date, lunar, solarTerm) {
-        const m = date.getMonth() + 1;
-        const d = date.getDate();
-
-        // 1. 除夕（以隔天是否為農曆正月初一精準判斷）
-        const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
-        const tLunar = getLunarInfo(tomorrow);
-        if (!tLunar.isLeap && tLunar.monthName === '正月' && tLunar.dayNum === 1) {
-          return '除夕';
-        }
-
-        // 2. 傳統農曆節日
-        if (lunar && !lunar.isLeap) {
-          if (lunar.monthName === '正月' && lunar.dayNum === 1) return '春節';
-          if (lunar.monthName === '正月' && lunar.dayNum === 2) return '初二';
-          if (lunar.monthName === '正月' && lunar.dayNum === 15) return '元宵節';
-          if (lunar.monthName === '五月' && lunar.dayNum === 5) return '端午節';
-          if (lunar.monthName === '七月' && lunar.dayNum === 7) return '七夕';
-          if (lunar.monthName === '七月' && lunar.dayNum === 15) return '中元節';
-          if (lunar.monthName === '八月' && lunar.dayNum === 15) return '中秋節';
-          if (lunar.monthName === '九月' && lunar.dayNum === 9) return '重陽節';
-          if (lunar.monthName === '臘月' && lunar.dayNum === 8) return '臘八';
-          if (lunar.monthName === '臘月' && lunar.dayNum === 16) return '尾牙';
-        }
-
-        // 3. 台灣國定與常見節日
-        if (m === 1 && d === 1) return '元旦';
-        if (m === 2 && d === 28) return '二二八';
-        if (m === 3 && d === 8) return '婦女節';
-        if (m === 4 && d === 4) return '兒童節';
-        if (solarTerm === '清明') return '清明節';
-        if (m === 5 && d === 1) return '勞動節';
-        if (m === 5 && date.getDay() === 0 && d >= 8 && d <= 14) return '母親節';
-        if (m === 8 && d === 8) return '父親節';
-        if (m === 9 && d === 28) return '教師節';
-        if (m === 10 && d === 10) return '國慶日';
-        if (m === 12 && d === 25) return '聖誕節';
-
-        return '';
-      }
-
-      /**
-       * =========================================================================
-       * 4. 多國時區換算與 UTC 時間戳計算（支援日光節約時間與 iOS Safari）
-       * =========================================================================
-       */
-      function zonedDateTimeToUtcMs(dateStr, timeStr, timeZone) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const [hh, mm] = timeStr.split(':').map(Number);
-        const targetLocalAsUtc = Date.UTC(y, m - 1, d, hh, mm, 0);
-        let guessUtc = targetLocalAsUtc;
-
-        const fmt = new Intl.DateTimeFormat('en-US', {
-          timeZone: timeZone || 'Asia/Taipei',
-          year: 'numeric', month: '2-digit', day: '2-digit',
-          hour: '2-digit', minute: '2-digit', second: '2-digit',
-          hour12: false
-        });
-
-        for (let i = 0; i < 3; i++) {
-          const parts = fmt.formatToParts(new Date(guessUtc));
-          const getVal = (t) => {
-            const found = parts.find(p => p.type === t);
-            return found ? Number(found.value) : 0;
-          };
-          let hour = getVal('hour');
-          if (hour === 24) hour = 0; // Safari 午夜相容修正
-          const shownAsUtc = Date.UTC(getVal('year'), getVal('month') - 1, getVal('day'), hour, getVal('minute'), getVal('second'));
-          const diff = targetLocalAsUtc - shownAsUtc;
-          if (diff === 0) break;
-          guessUtc += diff;
-        }
-        return guessUtc;
-      }
-
-      function getTaiwanConversion(dateStr, timeStr, timeZone) {
-        if (!dateStr || !timeStr || !timeZone || timeZone === 'Asia/Taipei') return null;
-        try {
-          const utcMs = zonedDateTimeToUtcMs(dateStr, timeStr, timeZone);
-          const twFmt = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Asia/Taipei',
-            year: 'numeric', month: '2-digit', day: '2-digit',
-            hour: '2-digit', minute: '2-digit',
-            hour12: false
-          });
-          const parts = twFmt.formatToParts(new Date(utcMs));
-          const getStr = (t) => {
-            const found = parts.find(p => p.type === t);
-            return found ? found.value : '00';
-          };
-          let twHour = getStr('hour');
-          if (twHour === '24') twHour = '00';
-          const twYear = getStr('year');
-          const twMM = getStr('month');
-          const twDD = getStr('day');
-          const twTime = `${twHour}:${getStr('minute')}`;
-
-          const [oy, om, od] = dateStr.split('-').map(Number);
-          const origDayMs = Date.UTC(oy, om - 1, od);
-          const twDayMs = Date.UTC(Number(twYear), Number(twMM) - 1, Number(twDD));
-          const dayDiff = Math.round((twDayMs - origDayMs) / 86400000);
-          const dayTag = dayDiff === 0 ? '同日' : (dayDiff > 0 ? '隔日' : '前一日');
-
-          return { twShort: `${twMM}/${twDD} ${twTime}`, dayTag };
-        } catch (err) {
-          return null;
-        }
-      }
-
-      /**
-       * =========================================================================
-       * 5. Web Audio API 音效合成模組
-       * =========================================================================
-       */
-      let audioCtx = null;
-      let alarmInterval = null;
-
-      function unlockAudio() {
-        try {
-          if (!audioCtx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) audioCtx = new AC();
-          }
-          if (audioCtx && audioCtx.state === 'suspended') {
-            audioCtx.resume();
-          }
-        } catch (err) {
-          console.warn('Web Audio API 初始化失敗:', err);
-        }
-      }
-
-      function playGentleChime() {
-        try {
-          unlockAudio();
-          if (!audioCtx) return;
-          const now = audioCtx.currentTime;
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + i * 0.11);
-            gain.gain.setValueAtTime(0.001, now + i * 0.11);
-            gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.11 + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.45);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now + i * 0.11);
-            osc.stop(now + i * 0.11 + 0.5);
-          });
-        } catch (err) {
-          console.warn('播放提示音失敗:', err);
-        }
-      }
-
-      function startAlarmSound() {
-        try {
-          unlockAudio();
-          stopAlarmSound();
-          if (!audioCtx) return;
-          const burst = () => {
-            if (!audioCtx) return;
-            const now = audioCtx.currentTime;
-            for (let i = 0; i < 4; i++) {
-              const t = now + i * 0.14;
-              const osc = audioCtx.createOscillator();
-              const gain = audioCtx.createGain();
-              osc.type = 'square';
-              osc.frequency.setValueAtTime(i % 2 === 0 ? 960 : 1220, t);
-              gain.gain.setValueAtTime(0.001, t);
-              gain.gain.linearRampToValueAtTime(0.2, t + 0.015);
-              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-              osc.connect(gain);
-              gain.connect(audioCtx.destination);
-              osc.start(t);
-              osc.stop(t + 0.12);
-            }
-          };
-          burst();
-          alarmInterval = setInterval(burst, 1000);
-        } catch (err) {
-          console.warn('啟動鬧鐘音效失敗:', err);
-        }
-      }
-
-      function stopAlarmSound() {
-        if (alarmInterval) {
-          clearInterval(alarmInterval);
-          alarmInterval = null;
-        }
-      }
-
-      /**
-       * =========================================================================
-       * 6. 應用程式狀態與工具函式
-       * =========================================================================
-       */
-      let appData = loadData();
-      const initNow = new Date();
-      let currentYear = initNow.getFullYear();
-      let currentMonth = initNow.getMonth(); // 0-11
-      let selectedDateStr = formatDateISO(initNow);
-      let activeTab = 'reminders';
-
-      const triggeredKeys = new Set();
-      let activeAlarmItem = null;
-      let toastTimer = null;
-
-      function formatDateISO(d) {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      }
-      function parseDateISO(str) {
-        const [y, m, d] = str.split('-').map(Number);
-        return new Date(y, m - 1, d);
-      }
-      function getMonthKey(year, monthIndex) {
-        return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-      }
-      function formatMoney(num) {
-        const n = Number(num) || 0;
-        const sign = n < 0 ? '-' : '';
-        return `${sign}$${Math.abs(n).toLocaleString('zh-TW')}`;
-      }
-      function escapeHTML(str) {
-        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-      }
-      function showToast(msg) {
-        const el = document.getElementById('toast');
-        if (!el) return;
-        el.textContent = msg;
-        el.classList.remove('hidden');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
-      }
-
-      /**
-       * =========================================================================
-       * 7. 即時時鐘與鬧鐘檢查
-       * =========================================================================
-       */
-      function updateLiveClock() {
-        try {
-          const now = new Date();
-          const hh = String(now.getHours()).padStart(2, '0');
-          const mm = String(now.getMinutes()).padStart(2, '0');
-          const ss = String(now.getSeconds()).padStart(2, '0');
-
-          const timeEl = document.getElementById('live-time');
-          const dateEl = document.getElementById('live-date');
-          const lunarEl = document.getElementById('live-lunar');
-          const termEl = document.getElementById('live-solar-term');
-          const holEl = document.getElementById('live-holiday');
-
-          if (timeEl) timeEl.textContent = `${hh}:${mm}:${ss}`;
-          if (dateEl) dateEl.textContent = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 ${WEEKDAYS[now.getDay()]}`;
-
-          const lunar = getLunarInfo(now);
-          if (lunarEl) lunarEl.textContent = lunar.fullText ? `農曆 ${lunar.fullText}` : '';
-
-          const term = getSolarTerm(now.getFullYear(), now.getMonth() + 1, now.getDate());
-          const holiday = getHolidayName(now, lunar, term);
-
-          if (termEl) {
-            if (term && holiday !== '清明節') {
-              termEl.textContent = `節氣：${term}`;
-              termEl.classList.remove('hidden');
-            } else {
-              termEl.classList.add('hidden');
-            }
-          }
-
-          if (holEl) {
-            if (holiday) {
-              holEl.textContent = holiday;
-              holEl.classList.remove('hidden');
-            } else {
-              holEl.classList.add('hidden');
-            }
-          }
-
-          const alarmClock = document.getElementById('alarm-modal-clock');
-          if (alarmClock) alarmClock.textContent = `${hh}:${mm}`;
-
-          // 檢查跨時區到點提醒
-          const nowMs = now.getTime();
-          appData.reminders.forEach(item => {
-            if (!item || !item.enabled || !item.date || !item.time) return;
-            try {
-              const targetUtcMs = zonedDateTimeToUtcMs(item.date, item.time, item.timezone || 'Asia/Taipei');
-              if (nowMs >= targetUtcMs && nowMs < targetUtcMs + 60000) {
-                const key = `${item.id}_${targetUtcMs}`;
-                if (!triggeredKeys.has(key)) {
-                  triggeredKeys.add(key);
-                  if (item.mode === 'alarm') showAlarmModal(item);
-                  else showVisualModal(item);
-                }
-              }
-            } catch (e) { /* 忽略單筆異常 */ }
-          });
-        } catch (err) {
-          console.warn('時鐘更新異常:', err);
-        }
-      }
-
-      function showVisualModal(item) {
-        playGentleChime();
-        const tzLabel = TIMEZONE_LABELS[item.timezone || 'Asia/Taipei'] || '🇹🇼 台灣';
-        document.getElementById('visual-modal-title').textContent = item.title || '提醒';
-        document.getElementById('visual-modal-time').textContent = `${item.date} ${item.time}（${tzLabel}）`;
-        document.getElementById('visual-modal-notes').textContent = item.notes || '無備註內容';
-        const m = document.getElementById('visual-modal');
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-      }
-
-      function showAlarmModal(item) {
-        activeAlarmItem = item;
-        startAlarmSound();
-        document.getElementById('alarm-modal-title').textContent = item.title || '鬧鐘';
-        document.getElementById('alarm-modal-notes').textContent = item.notes || '鬧鐘時間已到！';
-        const m = document.getElementById('alarm-modal');
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-      }
-
-      function closeAlarmModal() {
-        stopAlarmSound();
-        const m = document.getElementById('alarm-modal');
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-      }
-
-      /**
-       * =========================================================================
-       * 8. 月曆與每月備註渲染
-       * =========================================================================
-       */
-      function initYearMonthSelects() {
-        const ySel = document.getElementById('select-year');
-        const mSel = document.getElementById('select-month');
-        if (!ySel || !mSel) return;
-        ySel.innerHTML = '';
-        for (let y = 2020; y <= 2035; y++) {
-          const opt = document.createElement('option');
-          opt.value = y;
-          opt.textContent = `${y} 年`;
-          ySel.appendChild(opt);
-        }
-        mSel.innerHTML = '';
-        for (let m = 0; m < 12; m++) {
-          const opt = document.createElement('option');
-          opt.value = m;
-          opt.textContent = `${m + 1} 月`;
-          mSel.appendChild(opt);
-        }
-      }
-
-      function renderMonthlyNote() {
-        const mKey = getMonthKey(currentYear, currentMonth);
-        const titleEl = document.getElementById('monthly-note-title');
-        const inputEl = document.getElementById('monthly-note-input');
-        const statusEl = document.getElementById('monthly-note-status');
-        if (titleEl) {
-          titleEl.innerHTML = `<span class="w-1.5 h-5 rounded-full bg-[#60a5fa] inline-block"></span><span>${currentYear}年${String(currentMonth + 1).padStart(2, '0')}月 備註欄</span>`;
-        }
-        if (inputEl) inputEl.value = appData.monthlyNotes[mKey] || '';
-        if (statusEl) statusEl.classList.add('opacity-0');
-      }
-
-      function renderCalendar() {
-        try {
-          const ySel = document.getElementById('select-year');
-          const mSel = document.getElementById('select-month');
-          if (ySel) ySel.value = currentYear;
-          if (mSel) mSel.value = currentMonth;
-          renderMonthlyNote();
-
-          const counts = {};
-          const inc = (date, type) => {
-            if (!date) return;
-            if (!counts[date]) counts[date] = { rem: 0, task: 0, fin: 0 };
-            counts[date][type]++;
-          };
-          appData.reminders.forEach(r => inc(r.date, 'rem'));
-          appData.tasks.forEach(t => inc(t.date, 'task'));
-          appData.finance.forEach(f => inc(f.date, 'fin'));
-
-          const grid = document.getElementById('calendar-grid');
-          if (!grid) return;
-          grid.innerHTML = '';
-
-          const firstDay = new Date(currentYear, currentMonth, 1);
-          const startWeekday = firstDay.getDay();
-          const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-          const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
-          const todayStr = formatDateISO(new Date());
-
-          for (let i = 0; i < 42; i++) {
-            let cellDate;
-            let isCurrentMonth = true;
-            if (i < startWeekday) {
-              cellDate = new Date(currentYear, currentMonth - 1, prevMonthDays - startWeekday + 1 + i);
-              isCurrentMonth = false;
-            } else if (i >= startWeekday + daysInMonth) {
-              cellDate = new Date(currentYear, currentMonth + 1, i - (startWeekday + daysInMonth) + 1);
-              isCurrentMonth = false;
-            } else {
-              cellDate = new Date(currentYear, currentMonth, i - startWeekday + 1);
-            }
-
-            const dateStr = formatDateISO(cellDate);
-            const isToday = dateStr === todayStr;
-            const isSelected = dateStr === selectedDateStr;
-            const isWeekend = cellDate.getDay() === 0 || cellDate.getDay() === 6;
-
-            const lunar = getLunarInfo(cellDate);
-            const solarTerm = getSolarTerm(cellDate.getFullYear(), cellDate.getMonth() + 1, cellDate.getDate());
-            const holiday = getHolidayName(cellDate, lunar, solarTerm);
-
-            const c = counts[dateStr] || { rem: 0, task: 0, fin: 0 };
-
-            // 第 1 層：國曆日期顏色
-            let solarColor = isCurrentMonth ? 'text-white' : 'text-slate-500';
-            if (isCurrentMonth && isWeekend) solarColor = 'text-rose-300';
-            if (isToday) solarColor = 'text-[#facc15]';
-
-            // 第 2 層：農曆日期（永不遮蔽）
-            const lunarColor = isCurrentMonth
-              ? (lunar.dayNum === 1 ? 'text-slate-200 font-semibold' : 'text-slate-400')
-              : 'text-slate-600';
-
-            // 第 3 層：節氣（#60a5fa）或節日（#fb7185）獨立一行
-            let tagHTML = '';
-            if (holiday && solarTerm && holiday !== '清明節') {
-              tagHTML = `<span class="text-[#fb7185] font-semibold truncate">${holiday}</span><span class="text-slate-500">·</span><span class="text-[#60a5fa] font-semibold truncate">${solarTerm}</span>`;
-            } else if (holiday) {
-              tagHTML = `<span class="text-[#fb7185] font-semibold truncate">${holiday}</span>`;
-            } else if (solarTerm) {
-              tagHTML = `<span class="text-[#60a5fa] font-semibold truncate">${solarTerm}</span>`;
-            }
-
-            // 第 4 層：底部三色圓點列
-            const dotsHTML = `
-              ${c.rem > 0 ? '<span class="w-2 h-2 rounded-full bg-[#facc15] shadow-[0_0_6px_#facc15]"></span>' : ''}
-              ${c.task > 0 ? '<span class="w-2 h-2 rounded-full bg-[#a78bfa] shadow-[0_0_6px_#a78bfa]"></span>' : ''}
-              ${c.fin > 0 ? '<span class="w-2 h-2 rounded-full bg-[#34d399] shadow-[0_0_6px_#34d399]"></span>' : ''}
-            `;
-
-            let cellClass = 'relative flex flex-col items-center justify-between py-2 px-0.5 sm:py-2.5 sm:px-1.5 transition cursor-pointer select-none min-h-[84px] sm:min-h-[98px] ';
-            if (isSelected) {
-              cellClass += 'bg-[#1e293b] ring-2 ring-inset ring-[#60a5fa] z-10 ';
-            } else if (isToday) {
-              cellClass += 'bg-[#131c31] ring-2 ring-inset ring-[#facc15]/85 hover:bg-[#1e293b] ';
-            } else if (isCurrentMonth) {
-              cellClass += 'bg-[#131c31] hover:bg-[#1e293b]/90 ';
-            } else {
-              cellClass += 'bg-[#0b1120] opacity-50 hover:opacity-75 ';
-            }
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = cellClass;
-            btn.innerHTML = `
-              <div class="w-full flex items-center justify-center relative">
-                <span class="text-base sm:text-xl font-bold leading-none tabular-nums ${solarColor}">${cellDate.getDate()}</span>
-                ${isToday ? '<span class="hidden sm:inline-block absolute right-0.5 text-[10px] px-1 py-0.5 rounded bg-[#facc15]/20 text-[#facc15] font-bold leading-none">今</span>' : ''}
-              </div>
-              <div class="text-[11px] sm:text-xs leading-tight mt-1 ${lunarColor} truncate max-w-full">
-                ${lunar.cellText}
-              </div>
-              <div class="h-4 flex items-center justify-center gap-0.5 text-[10px] sm:text-[11px] leading-none max-w-full overflow-hidden mt-0.5">
-                ${tagHTML}
-              </div>
-              <div class="h-2.5 flex items-center justify-center gap-1 mt-1">
-                ${dotsHTML}
-              </div>
-            `;
-
-            btn.addEventListener('click', () => {
-              unlockAudio();
-              selectedDateStr = dateStr;
-              if (!isCurrentMonth) {
-                currentYear = cellDate.getFullYear();
-                currentMonth = cellDate.getMonth();
-              }
-              renderCalendar();
-              renderDayPanel();
-            });
-
-            grid.appendChild(btn);
-          }
-        } catch (err) {
-          console.error('渲染月曆失敗:', err);
-        }
-      }
-
-      /**
-       * =========================================================================
-       * 9. 右側單日三分類管理面板
-       * =========================================================================
-       */
-      function switchTab(tabName) {
-        activeTab = tabName;
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-          const isTarget = btn.dataset.tab === tabName;
-          btn.className = isTarget
-            ? 'tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 bg-[#131c31] text-white shadow border border-[#243049]'
-            : 'tab-btn py-2 px-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent';
-        });
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        const targetPanel = document.getElementById(`tab-content-${tabName}`);
-        if (targetPanel) targetPanel.classList.remove('hidden');
-      }
-
-      function updateTimezonePreview() {
-        const tzEl = document.getElementById('rem-timezone');
-        const timeEl = document.getElementById('rem-time');
-        const previewEl = document.getElementById('rem-tz-preview');
-        if (!tzEl || !timeEl || !previewEl) return;
-        const tz = tzEl.value;
-        const time = timeEl.value;
-        if (tz === 'Asia/Taipei' || !time) {
-          previewEl.classList.add('hidden');
-          return;
-        }
-        const conv = getTaiwanConversion(selectedDateStr, time, tz);
-        if (conv) {
-          previewEl.textContent = `🇹🇼 換算台灣時間：${conv.twShort}（${conv.dayTag}）`;
-          previewEl.classList.remove('hidden');
-        } else {
-          previewEl.classList.add('hidden');
-        }
-      }
-
-      function renderDayPanel() {
-        try {
-          const dateObj = parseDateISO(selectedDateStr);
-          const lunar = getLunarInfo(dateObj);
-          const solarTerm = getSolarTerm(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate());
-          const holiday = getHolidayName(dateObj, lunar, solarTerm);
-
-          document.getElementById('panel-date-title').textContent =
-            `${dateObj.getFullYear()} 年 ${dateObj.getMonth() + 1} 月 ${dateObj.getDate()} 日 ${WEEKDAYS[dateObj.getDay()]}`;
-          document.getElementById('panel-date-lunar').textContent = lunar.fullText ? `農曆 ${lunar.fullText}` : '';
-
-          const badgesEl = document.getElementById('panel-date-badges');
-          badgesEl.innerHTML = '';
-          if (holiday) {
-            const b = document.createElement('span');
-            b.className = 'px-2 py-0.5 rounded-full text-xs font-semibold bg-[#fb7185]/15 text-[#fb7185] border border-[#fb7185]/35';
-            b.textContent = holiday;
-            badgesEl.appendChild(b);
-          }
-          if (solarTerm && holiday !== '清明節') {
-            const b = document.createElement('span');
-            b.className = 'px-2 py-0.5 rounded-full text-xs font-semibold bg-[#60a5fa]/15 text-[#60a5fa] border border-[#60a5fa]/35';
-            b.textContent = solarTerm;
-            badgesEl.appendChild(b);
-          }
-
-          renderRemindersList();
-          renderTasksList();
-          renderFinanceList();
-          updateTimezonePreview();
-        } catch (err) {
-          console.error('渲染單日面板失敗:', err);
-        }
-      }
-
-      function renderRemindersList() {
-        const list = appData.reminders
-          .filter(r => r.date === selectedDateStr)
-          .sort((a, b) => String(a.time).localeCompare(String(b.time)));
-
-        document.getElementById('badge-count-reminders').textContent = `(${list.length})`;
-        const container = document.getElementById('list-reminders');
-        if (!container) return;
-
-        if (list.length === 0) {
-          container.innerHTML = `<div class="text-center py-6 rounded-xl bg-[#0b1120]/60 border border-dashed border-[#243049] text-slate-400 text-xs">本日尚無提醒事項</div>`;
-          return;
-        }
-
-        container.innerHTML = '';
-        list.forEach(item => {
-          const tz = item.timezone || 'Asia/Taipei';
-          const tzLabel = TIMEZONE_LABELS[tz] || tz;
-          const conv = getTaiwanConversion(item.date, item.time, tz);
-
-          const card = document.createElement('div');
-          card.className = `p-3 rounded-xl border transition ${
-            item.enabled ? 'bg-[#0b1120]/90 border-[#243049]' : 'bg-[#0b1120]/40 border-[#243049]/50 opacity-55'
-          }`;
-          const modeTag = item.mode === 'alarm'
-            ? '<span class="px-1.5 py-0.5 rounded bg-[#facc15]/15 text-[#facc15] border border-[#facc15]/35 text-[11px]">⏰ 鬧鐘</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-[#60a5fa]/15 text-[#60a5fa] border border-[#60a5fa]/35 text-[11px]">🔔 提醒</span>';
-
-          card.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-sm font-bold text-[#facc15] tabular-nums">${escapeHTML(item.time)}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-[#131c31] text-slate-200 border border-[#243049] text-[11px]">${escapeHTML(tzLabel)}</span>
-                  ${modeTag}
-                </div>
-                ${conv ? `<div class="text-[11px] text-[#60a5fa] mt-1">🇹🇼 換算台灣時間：${conv.twShort}（${conv.dayTag}）</div>` : ''}
-                <div class="text-sm font-semibold text-white mt-1 break-words">${escapeHTML(item.title)}</div>
-                ${item.notes ? `<p class="text-xs text-slate-400 mt-0.5 break-words">${escapeHTML(item.notes)}</p>` : ''}
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-act="toggle" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
-                  item.enabled ? 'bg-[#34d399]/15 text-[#34d399] border-[#34d399]/35' : 'bg-[#131c31] text-slate-400 border-[#243049]'
-                }">${item.enabled ? '開啟' : '關閉'}</button>
-                <button type="button" data-act="ics" title="匯出 .ics" class="p-1.5 rounded-lg text-slate-400 hover:text-[#60a5fa] hover:bg-[#131c31] transition">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                </button>
-                <button type="button" data-act="del" title="刪除" class="p-1.5 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                </button>
-              </div>
-            </div>
-          `;
-
-          card.querySelector('[data-act="toggle"]').addEventListener('click', () => {
-            item.enabled = !item.enabled;
-            saveData();
-            renderRemindersList();
-          });
-          card.querySelector('[data-act="ics"]').addEventListener('click', () => exportRemindersICS([item], `${item.title}.ics`));
-          card.querySelector('[data-act="del"]').addEventListener('click', () => {
-            appData.reminders = appData.reminders.filter(r => r.id !== item.id);
-            saveData();
-            renderCalendar();
-            renderDayPanel();
-            showToast('已刪除提醒事項');
-          });
-          container.appendChild(card);
-        });
-      }
-
-      function renderTasksList() {
-        const list = appData.tasks.filter(t => t.date === selectedDateStr);
-        document.getElementById('badge-count-tasks').textContent = `(${list.length})`;
-        const container = document.getElementById('list-tasks');
-        if (!container) return;
-
-        if (list.length === 0) {
-          container.innerHTML = `<div class="text-center py-6 rounded-xl bg-[#0b1120]/60 border border-dashed border-[#243049] text-slate-400 text-xs">本日尚無一般事項</div>`;
-          return;
-        }
-
-        container.innerHTML = '';
-        list.forEach(item => {
-          const card = document.createElement('div');
-          card.className = `p-3 rounded-xl border transition flex items-start justify-between gap-2 ${
-            item.completed ? 'bg-[#0b1120]/40 border-[#243049]/50 opacity-60' : 'bg-[#0b1120]/90 border-[#243049]'
-          }`;
-          card.innerHTML = `
-            <label class="flex items-start gap-2.5 min-w-0 cursor-pointer flex-1">
-              <input type="checkbox" ${item.completed ? 'checked' : ''} class="mt-1 w-4 h-4 rounded border-slate-600 bg-[#131c31] accent-[#a78bfa] cursor-pointer shrink-0" />
-              <div class="min-w-0">
-                <div class="text-sm font-semibold break-words ${item.completed ? 'line-through text-slate-400' : 'text-white'}">${escapeHTML(item.title)}</div>
-                ${item.notes ? `<p class="text-xs text-slate-400 mt-0.5 break-words whitespace-pre-wrap">${escapeHTML(item.notes)}</p>` : ''}
-              </div>
-            </label>
-            <button type="button" data-act="del" title="刪除" class="p-1.5 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            </button>
-          `;
-          card.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
-            item.completed = e.target.checked;
-            saveData();
-            renderTasksList();
-          });
-          card.querySelector('[data-act="del"]').addEventListener('click', () => {
-            appData.tasks = appData.tasks.filter(t => t.id !== item.id);
-            saveData();
-            renderCalendar();
-            renderDayPanel();
-            showToast('已刪除事項');
-          });
-          container.appendChild(card);
-        });
-      }
-
-      function renderFinanceCategoryChips(type) {
-        const cats = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-        const container = document.getElementById('fin-category-chips');
-        const hiddenInput = document.getElementById('fin-category');
-        if (!container || !hiddenInput) return;
-        hiddenInput.value = cats[0];
-        container.innerHTML = '';
-
-        const activeClass = type === 'income'
-          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#34d399]/20 text-[#34d399] border border-[#34d399]/60 transition'
-          : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#fb7185]/20 text-[#fb7185] border border-[#fb7185]/60 transition';
-        const inactiveClass = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-[#131c31] text-slate-300 border border-[#243049] hover:text-white transition';
-
-        cats.forEach((cat, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = cat;
-          btn.className = idx === 0 ? activeClass : inactiveClass;
-          btn.addEventListener('click', () => {
-            hiddenInput.value = cat;
-            Array.from(container.children).forEach((child, cIdx) => {
-              child.className = cIdx === idx ? activeClass : inactiveClass;
-            });
-          });
-          container.appendChild(btn);
-        });
-      }
-
-      function renderFinanceList() {
-        const list = appData.finance.filter(f => f.date === selectedDateStr);
-        document.getElementById('badge-count-finance').textContent = `(${list.length})`;
-
-        let dayIncome = 0;
-        let dayExpense = 0;
-        list.forEach(f => {
-          if (f.type === 'income') dayIncome += Number(f.amount) || 0;
-          else dayExpense += Number(f.amount) || 0;
-        });
-        const dayBal = dayIncome - dayExpense;
-        document.getElementById('day-income').textContent = formatMoney(dayIncome);
-        document.getElementById('day-expense').textContent = formatMoney(dayExpense);
-        const dayBalEl = document.getElementById('day-balance');
-        dayBalEl.textContent = formatMoney(dayBal);
-        dayBalEl.className = `text-sm sm:text-base font-bold mt-0.5 ${dayBal > 0 ? 'text-[#34d399]' : dayBal < 0 ? 'text-[#fb7185]' : 'text-white'}`;
-
-        const container = document.getElementById('list-finance');
-        if (!container) return;
-        if (list.length === 0) {
-          container.innerHTML = `<div class="text-center py-6 rounded-xl bg-[#0b1120]/60 border border-dashed border-[#243049] text-slate-400 text-xs">本日尚無帳務紀錄</div>`;
-          return;
-        }
-
-        container.innerHTML = '';
-        list.forEach(item => {
-          const isInc = item.type === 'income';
-          const card = document.createElement('div');
-          card.className = 'p-3 rounded-xl bg-[#0b1120]/90 border border-[#243049] flex items-center justify-between gap-2';
-          card.innerHTML = `
-            <div class="min-w-0 flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${
-                isInc ? 'bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/35' : 'bg-[#fb7185]/15 text-[#fb7185] border border-[#fb7185]/35'
-              }">${escapeHTML(item.category)}</span>
-              <span class="text-xs text-slate-300 truncate">${escapeHTML(item.note || (isInc ? '收入' : '支出'))}</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm font-bold tabular-nums ${isInc ? 'text-[#34d399]' : 'text-[#fb7185]'}">
-                ${isInc ? '+' : '-'}$${Number(item.amount).toLocaleString('zh-TW')}
-              </span>
-              <button type="button" data-act="del" title="刪除" class="p-1 rounded-lg text-slate-400 hover:text-[#fb7185] hover:bg-[#131c31] transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              </button>
-            </div>
-          `;
-          card.querySelector('[data-act="del"]').addEventListener('click', () => {
-            appData.finance = appData.finance.filter(f => f.id !== item.id);
-            saveData();
-            renderCalendar();
-            renderDayPanel();
-            showToast('已刪除帳務紀錄');
-          });
-          container.appendChild(card);
-        });
-      }
-
-      /**
-       * =========================================================================
-       * 10. 匯出 .ics 行事曆
-       * =========================================================================
-       */
-      function exportRemindersICS(items, filename) {
-        if (!items || items.length === 0) {
-          showToast('目前沒有可匯出的提醒事項');
-          return;
-        }
-        try {
-          const fmtUtc = (utcMs) => {
-            const dt = new Date(utcMs);
-            const p = n => String(n).padStart(2, '0');
-            return `${dt.getUTCFullYear()}${p(dt.getUTCMonth() + 1)}${p(dt.getUTCDate())}T${p(dt.getUTCHours())}${p(dt.getUTCMinutes())}00Z`;
-          };
-          const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
-
-          const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dark Lunar Calendar//TW'];
-          items.forEach(item => {
-            const startMs = zonedDateTimeToUtcMs(item.date, item.time, item.timezone || 'Asia/Taipei');
-            const endMs = startMs + 30 * 60 * 1000;
-            lines.push(
-              'BEGIN:VEVENT',
-              `UID:${item.id}@dark-lunar-calendar`,
-              `DTSTART:${fmtUtc(startMs)}`,
-              `DTEND:${fmtUtc(endMs)}`,
-              `SUMMARY:${esc(item.title)}`,
-              `DESCRIPTION:${esc(item.notes || '行事曆提醒')}`,
-              'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${esc(item.title)}`, 'END:VALARM',
-              'END:VEVENT'
-            );
-          });
-          lines.push('END:VCALENDAR');
-
-          const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showToast(`已匯出 ${filename}`);
-        } catch (err) {
-          console.warn('匯出 .ics 失敗:', err);
-          showToast('匯出失敗，請重試');
-        }
-      }
-
-      /**
-       * =========================================================================
-       * 11. 初始化與事件綁定
-       * =========================================================================
-       */
-      function initApp() {
-        try {
-          initYearMonthSelects();
-          renderFinanceCategoryChips('expense');
-
-          const nextMin = new Date(Date.now() + 60000);
-          const remTimeEl = document.getElementById('rem-time');
-          if (remTimeEl) {
-            remTimeEl.value = `${String(nextMin.getHours()).padStart(2, '0')}:${String(nextMin.getMinutes()).padStart(2, '0')}`;
-          }
-
-          switchTab('reminders');
-          renderCalendar();
-          renderDayPanel();
-          updateLiveClock();
-          setInterval(updateLiveClock, 1000);
-
-          // 月份切換
-          document.getElementById('btn-prev-month').addEventListener('click', () => {
-            currentMonth--;
-            if (currentMonth < 0) { currentMonth = 11; currentYear--; }
-            renderCalendar();
-          });
-          document.getElementById('btn-next-month').addEventListener('click', () => {
-            currentMonth++;
-            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
-            renderCalendar();
-          });
-          document.getElementById('btn-today').addEventListener('click', () => {
-            const now = new Date();
-            currentYear = now.getFullYear();
-            currentMonth = now.getMonth();
-            selectedDateStr = formatDateISO(now);
-            renderCalendar();
-            renderDayPanel();
-          });
-          document.getElementById('select-year').addEventListener('change', (e) => {
-            currentYear = Number(e.target.value);
-            renderCalendar();
-          });
-          document.getElementById('select-month').addEventListener('change', (e) => {
-            currentMonth = Number(e.target.value);
-            renderCalendar();
-          });
-
-          // 解鎖/測試音效
-          document.getElementById('btn-unlock-audio').addEventListener('click', () => {
-            playGentleChime();
-            showToast('音效已解鎖並播放測試提示音');
-          });
-
-          // 每月備註欄自動儲存
-          let noteSaveTimer = null;
-          document.getElementById('monthly-note-input').addEventListener('input', (e) => {
-            const mKey = getMonthKey(currentYear, currentMonth);
-            appData.monthlyNotes[mKey] = e.target.value;
-            saveData();
-            const statusEl = document.getElementById('monthly-note-status');
-            if (statusEl) {
-              statusEl.classList.remove('opacity-0');
-              if (noteSaveTimer) clearTimeout(noteSaveTimer);
-              noteSaveTimer = setTimeout(() => statusEl.classList.add('opacity-0'), 1800);
-            }
-          });
-
-          // 分頁切換
-          document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-          });
-
-          // 時區與時間即時換算
-          document.getElementById('rem-timezone').addEventListener('change', updateTimezonePreview);
-          document.getElementById('rem-time').addEventListener('input', updateTimezonePreview);
-
-          // 新增提醒事項
-          document.getElementById('form-reminder').addEventListener('submit', (e) => {
-            e.preventDefault();
-            unlockAudio();
-            const title = document.getElementById('rem-title').value.trim();
-            const timezone = document.getElementById('rem-timezone').value;
-            const time = document.getElementById('rem-time').value;
-            const mode = document.getElementById('rem-mode').value;
-            const notes = document.getElementById('rem-notes').value.trim();
-            if (!title || !time) return;
-
-            appData.reminders.push({
-              id: 'rem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-              date: selectedDateStr,
-              title, timezone, time, mode, notes,
-              enabled: true
-            });
-            saveData();
-            document.getElementById('rem-title').value = '';
-            document.getElementById('rem-notes').value = '';
-            renderCalendar();
-            renderDayPanel();
-            showToast('已新增提醒事項');
-          });
-
-          // 匯出全部 .ics
-          document.getElementById('btn-export-all-ics').addEventListener('click', () => {
-            exportRemindersICS(appData.reminders, '全部提醒事項.ics');
-          });
-
-          // 測試響鈴
-          document.getElementById('btn-test-ring').addEventListener('click', () => {
-            unlockAudio();
-            const mode = document.getElementById('rem-mode').value;
-            const sample = {
-              title: mode === 'alarm' ? '測試鬧鐘叫醒' : '測試畫面提醒',
-              date: selectedDateStr,
-              timezone: document.getElementById('rem-timezone').value,
-              time: '即時預覽',
-              notes: mode === 'alarm'
-                ? '鬧鐘會持續響鈴，直到點擊「停止鬧鐘」或「貪睡 5 分鐘」。'
-                : '畫面提醒模式：跳出視窗並播放輕柔提示音。'
-            };
-            if (mode === 'alarm') showAlarmModal(sample);
-            else showVisualModal(sample);
-          });
-
-          // 新增一般事項
-          document.getElementById('form-task').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const title = document.getElementById('task-title').value.trim();
-            const notes = document.getElementById('task-notes').value.trim();
-            if (!title) return;
-
-            appData.tasks.push({
-              id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-              date: selectedDateStr,
-              title, notes,
-              completed: false
-            });
-            saveData();
-            document.getElementById('task-title').value = '';
-            document.getElementById('task-notes').value = '';
-            renderCalendar();
-            renderDayPanel();
-            showToast('已新增事項');
-          });
-
-          // 帳務支出／收入切換
-          const btnExp = document.getElementById('btn-type-expense');
-          const btnInc = document.getElementById('btn-type-income');
-          btnExp.addEventListener('click', () => {
-            document.getElementById('fin-type').value = 'expense';
-            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#fb7185]/20 text-[#fb7185] border-[#fb7185]/50';
-            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
-            renderFinanceCategoryChips('expense');
-          });
-          btnInc.addEventListener('click', () => {
-            document.getElementById('fin-type').value = 'income';
-            btnInc.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#34d399]/20 text-[#34d399] border-[#34d399]/50';
-            btnExp.className = 'py-1.5 rounded-lg text-xs font-bold border transition bg-[#131c31] text-slate-400 border-[#243049] hover:text-slate-200';
-            renderFinanceCategoryChips('income');
-          });
-
-          // 新增帳務
-          document.getElementById('form-finance').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const type = document.getElementById('fin-type').value;
-            const category = document.getElementById('fin-category').value;
-            const amount = Number(document.getElementById('fin-amount').value);
-            const note = document.getElementById('fin-note').value.trim();
-            if (!amount || amount <= 0) return;
-
-            appData.finance.push({
-              id: 'fin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-              date: selectedDateStr,
-              type, category, amount, note
-            });
-            saveData();
-            document.getElementById('fin-amount').value = '';
-            document.getElementById('fin-note').value = '';
-            renderCalendar();
-            renderDayPanel();
-            showToast(`已新增${type === 'income' ? '收入' : '支出'}：${category} $${amount.toLocaleString('zh-TW')}`);
           });
 
           // 彈窗按鈕
